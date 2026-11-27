@@ -11,6 +11,7 @@ import enStories from "../locales/en/stories.json";
 import enSocial from "../locales/en/social.json";
 import enBrainGalaxy from "../locales/en/brain-galaxy.json";
 import enTeacherAdmin from "../locales/en/teacher-admin.json";
+import enMarketing from "../locales/en/marketing.json";
 import idCommon from "../locales/id/common.json";
 import idAuth from "../locales/id/auth.json";
 import idDashboard from "../locales/id/dashboard.json";
@@ -24,6 +25,7 @@ import idStories from "../locales/id/stories.json";
 import idSocial from "../locales/id/social.json";
 import idBrainGalaxy from "../locales/id/brain-galaxy.json";
 import idTeacherAdmin from "../locales/id/teacher-admin.json";
+import idMarketing from "../locales/id/marketing.json";
 
 export * from "./config";
 export * from "./format";
@@ -43,6 +45,7 @@ export const resources = {
     social: enSocial,
     "brain-galaxy": enBrainGalaxy,
     "teacher-admin": enTeacherAdmin,
+    marketing: enMarketing,
   },
   id: {
     common: idCommon,
@@ -58,5 +61,6 @@ export const resources = {
     social: idSocial,
     "brain-galaxy": idBrainGalaxy,
     "teacher-admin": idTeacherAdmin,
+    marketing: idMarketing,
   },
 } as const;

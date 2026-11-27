@@ -811,6 +811,158 @@
         ],
         "type": "object"
       },
+      "Billing-checkoutRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Billing-checkoutRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "currency": {
+            "default": "IDR",
+            "type": "string"
+          },
+          "paymentMethod": {
+            "default": "QRIS",
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "planCode",
+          "currency",
+          "paymentMethod"
+        ],
+        "type": "object"
+      },
+      "Billing-plansResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Billing-plansResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "billingEnabled": {
+            "type": "boolean"
+          },
+          "plans": {
+            "items": {
+              "$ref": "#/components/schemas/PlanTier"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "billingEnabled",
+          "plans"
+        ],
+        "type": "object"
+      },
+      "Billing-toggle-renewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Billing-toggle-renewRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "autoRenew"
+        ],
+        "type": "object"
+      },
+      "Billing-webhookRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Billing-webhookRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "currency": {
+            "default": "IDR",
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "eventType": {
+            "default": "PAYMENT_SUCCEEDED",
+            "type": "string"
+          },
+          "paymentMethod": {
+            "default": "QRIS",
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "eventId",
+          "accountId",
+          "planCode",
+          "currency",
+          "paymentMethod",
+          "eventType"
+        ],
+        "type": "object"
+      },
+      "Billing-webhookResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Billing-webhookResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/SubscriptionView"
+          },
+          "wasDuplicate": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wasDuplicate",
+          "subscription"
+        ],
+        "type": "object"
+      },
       "BonusGiftStatus": {
         "additionalProperties": false,
         "properties": {
@@ -1386,6 +1538,51 @@
           "accentColor",
           "lastPageRead",
           "pages"
+        ],
+        "type": "object"
+      },
+      "CheckoutSession": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CheckoutSession.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "amountDisplay": {
+            "type": "string"
+          },
+          "checkoutId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sandboxUrl": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkoutId",
+          "provider",
+          "paymentMethod",
+          "currency",
+          "amountDisplay",
+          "sandboxUrl",
+          "status"
         ],
         "type": "object"
       },
@@ -2243,6 +2440,73 @@
         ],
         "type": "object"
       },
+      "Entitlements": {
+        "additionalProperties": false,
+        "properties": {
+          "allFeaturesUnlocked": {
+            "type": "boolean"
+          },
+          "billingEnabled": {
+            "type": "boolean"
+          },
+          "brainGalaxyHours": {
+            "type": "string"
+          },
+          "fullHotsAndQuiz": {
+            "type": "boolean"
+          },
+          "fullStories": {
+            "type": "boolean"
+          },
+          "planCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "billingEnabled",
+          "planCode",
+          "allFeaturesUnlocked",
+          "fullStories",
+          "fullHotsAndQuiz",
+          "brainGalaxyHours"
+        ],
+        "type": "object"
+      },
+      "ErasureReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ErasureReceipt.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "purged": {
+            "type": "boolean"
+          },
+          "purgedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "retainedPii": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accountId",
+          "purged",
+          "purgedAt",
+          "retainedPii"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -2872,6 +3136,47 @@
         },
         "required": [
           "key"
+        ],
+        "type": "object"
+      },
+      "InvoiceReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "paymentMethod": {
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "planCode",
+          "provider",
+          "paymentMethod",
+          "currency",
+          "amount",
+          "status",
+          "issuedAt"
         ],
         "type": "object"
       },
@@ -3755,6 +4060,64 @@
         ],
         "type": "object"
       },
+      "PlanTier": {
+        "additionalProperties": false,
+        "properties": {
+          "billingCycle": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "features": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "paymentMethods": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "priceIdr": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "priceUsd": {
+            "format": "double",
+            "type": "number"
+          },
+          "recommended": {
+            "type": "boolean"
+          },
+          "tagline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "tagline",
+          "priceIdr",
+          "priceUsd",
+          "billingCycle",
+          "paymentMethods",
+          "features",
+          "recommended"
+        ],
+        "type": "object"
+      },
       "PlanetWorld": {
         "additionalProperties": false,
         "properties": {
@@ -3958,6 +4321,55 @@
           "category",
           "questions",
           "answerKeyAvailable"
+        ],
+        "type": "object"
+      },
+      "PrivacyExportBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PrivacyExportBundle.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "compliance": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "exportedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invoiceCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "piiStatus": {
+            "type": "string"
+          },
+          "planCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "exportedAt",
+          "compliance",
+          "planCode",
+          "invoiceCount",
+          "piiStatus"
         ],
         "type": "object"
       },
@@ -4911,6 +5323,70 @@
           "alumni",
           "starPoints",
           "masteryPct"
+        ],
+        "type": "object"
+      },
+      "SubscriptionView": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SubscriptionView.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountId": {
+            "type": "string"
+          },
+          "autoRenew": {
+            "type": "boolean"
+          },
+          "billingEnabled": {
+            "type": "boolean"
+          },
+          "currentPeriodEnd": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/Entitlements"
+          },
+          "graceUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceReceipt"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "planCode": {
+            "type": "string"
+          },
+          "planName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "billingEnabled",
+          "planCode",
+          "planName",
+          "status",
+          "autoRenew",
+          "currentPeriodEnd",
+          "entitlements",
+          "invoices"
         ],
         "type": "object"
       },
@@ -7801,6 +8277,308 @@
         ]
       }
     },
+    "/api/v1/billing/checkout": {
+      "post": {
+        "operationId": "billing-checkout",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Billing-checkoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Parent-gated IDR (Midtrans/Xendit) or USD (Stripe) sandbox checkout",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/billing/plans": {
+      "get": {
+        "operationId": "billing-plans",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing-plansResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List localized IDR \u0026 USD plans and BILLING_ENABLED feature flag status",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/billing/subscription": {
+      "get": {
+        "operationId": "billing-subscription",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get live subscription status, entitlements, and invoice receipts",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/billing/subscription/renew": {
+      "patch": {
+        "operationId": "billing-toggle-renew",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Billing-toggle-renewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Cancel or resume subscription auto-renewal (Parent-gated)",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
+    "/api/v1/billing/webhooks/{provider}": {
+      "post": {
+        "operationId": "billing-webhook",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Billing-webhookRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Billing-webhookResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Idempotent payment webhook (Midtrans/Xendit/Stripe) updating entitlements immediately",
+        "tags": [
+          "Billing"
+        ]
+      }
+    },
     "/api/v1/bonus-gift": {
       "get": {
         "operationId": "bonus-gift-status",
@@ -9586,6 +10364,132 @@
         "summary": "Parent Portal family dashboard snapshot (streaks, mastery counts, top focus areas)",
         "tags": [
           "Parent"
+        ]
+      }
+    },
+    "/api/v1/privacy/erasure": {
+      "delete": {
+        "operationId": "privacy-erasure",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasureReceipt"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "UU PDP \u0026 COPPA right-to-delete account erasure (Parent-gated)",
+        "tags": [
+          "Privacy"
+        ]
+      }
+    },
+    "/api/v1/privacy/export": {
+      "get": {
+        "operationId": "privacy-export",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Role",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyExportBundle"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "UU PDP \u0026 COPPA data portability export",
+        "tags": [
+          "Privacy"
         ]
       }
     },

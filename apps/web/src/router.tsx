@@ -39,6 +39,9 @@ import { EventsPage } from "./routes/$locale/events/EventsPage";
 import { BrainGalaxyPage } from "./routes/$locale/brain-galaxy/BrainGalaxyPage";
 import { TeacherPortalPage } from "./routes/$locale/teacher/TeacherPortalPage";
 import { AdminCmsPage } from "./routes/$locale/admin/AdminCmsPage";
+import { LandingPage } from "./routes/$locale/(marketing)/LandingPage";
+import { PricingPage } from "./routes/$locale/pricing/PricingPage";
+import { SubscriptionPage } from "./routes/$locale/profile-settings/subscription/SubscriptionPage";
 import { useAuthStore } from "./store/authStore";
 
 const FEATURE_META: Record<string, { titleKey: string; phase: number }> = {
@@ -127,6 +130,15 @@ const loginRoute = createRoute({
   component: function LoginRouteView() {
     const { locale } = useParams({ from: "/$locale/login" });
     return <LoginPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const landingRoute = createRoute({
+  getParentRoute: () => localeRoute,
+  path: "/landing",
+  component: function LandingRouteView() {
+    const { locale } = useParams({ from: "/$locale/landing" });
+    return <LandingPage locale={normalizeLocale(locale)} />;
   },
 });
 
@@ -359,6 +371,24 @@ const adminRoute = createRoute({
   },
 });
 
+const pricingRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/pricing",
+  component: function PricingRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/pricing" });
+    return <PricingPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const subscriptionRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/profile-settings/subscription",
+  component: function SubscriptionRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/profile-settings/subscription" });
+    return <SubscriptionPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const featureSplatRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/$",
@@ -369,6 +399,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   localeRoute.addChildren([
     loginRoute,
+    landingRoute,
     astroQuizPrintRoute,
     appShellRoute.addChildren([
       dashboardRoute,
@@ -395,6 +426,8 @@ const routeTree = rootRoute.addChildren([
       brainGalaxyRoute,
       teacherRoute,
       adminRoute,
+      pricingRoute,
+      subscriptionRoute,
       featureSplatRoute,
     ]),
   ]),

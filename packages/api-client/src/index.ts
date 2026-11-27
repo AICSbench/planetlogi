@@ -726,6 +726,60 @@ export interface TTSSynthesizeResult {
   fallbackMode: string;
 }
 
+// Phase 5 DTOs
+export interface PlanTier {
+  code: "FREE_EXPLORER" | "GALAXY_PREMIUM_MONTHLY" | "GALAXY_PREMIUM_ANNUAL" | "SCHOOL_B2B";
+  name: string;
+  tagline: string;
+  priceIdr: number;
+  priceUsd: number;
+  billingCycle: string;
+  paymentMethods: string[];
+  features: string[];
+  recommended: boolean;
+}
+
+export interface InvoiceReceipt {
+  id: string;
+  planCode: string;
+  provider: string;
+  paymentMethod: string;
+  currency: string;
+  amount: string;
+  status: string;
+  issuedAt: string;
+}
+
+export interface SubscriptionView {
+  accountId: string;
+  billingEnabled: boolean;
+  planCode: string;
+  planName: string;
+  status: string;
+  autoRenew: boolean;
+  currentPeriodEnd: string;
+  graceUntil?: string;
+  entitlements: {
+    billingEnabled: boolean;
+    planCode: string;
+    allFeaturesUnlocked: boolean;
+    fullStories: boolean;
+    fullHotsAndQuiz: boolean;
+    brainGalaxyHours: string;
+  };
+  invoices: InvoiceReceipt[];
+}
+
+export interface CheckoutSession {
+  checkoutId: string;
+  provider: string;
+  paymentMethod: string;
+  currency: string;
+  amountDisplay: string;
+  sandboxUrl: string;
+  status: string;
+}
+
 export class ApiError extends Error {
   status: number;
   detail?: string;
@@ -1307,6 +1361,56 @@ export function createApiClient(baseUrl: string) {
         method: "POST",
         body: JSON.stringify({ text, locale }),
       });
+    },
+
+    // Phase 5: Billing, Subscriptions & Privacy (UU PDP / COPPA)
+    getBillingPlans(locale: string) {
+      return request<{ billingEnabled: boolean; plans: PlanTier[] }>(
+        `/api/v1/billing/plans?locale=${locale}`
+      );
+    },
+    getBillingSubscription(locale: string) {
+      return request<SubscriptionView>(`/api/v1/billing/subscription?locale=${locale}`);
+    },
+    createBillingCheckout(
+      payload: { planCode: string; currency: "IDR" | "USD"; paymentMethod: string },
+      asRole?: string
+    ) {
+      return request<CheckoutSession>("/api/v1/billing/checkout", {
+        method: "POST",
+        headers: asRole ? { "X-Role": asRole } : undefined,
+        body: JSON.stringify(payload),
+      });
+    },
+    simulateBillingWebhook(payload: {
+      provider: "midtrans" | "xendit" | "stripe";
+      eventId: string;
+      accountId: string;
+      planCode: string;
+      currency: "IDR" | "USD";
+      paymentMethod: string;
+      eventType?: string;
+    }) {
+      return request<{ wasDuplicate: boolean; subscription: SubscriptionView }>(
+        `/api/v1/billing/webhooks/${payload.provider}`,
+        { method: "POST", body: JSON.stringify(payload) }
+      );
+    },
+    toggleSubscriptionRenew(autoRenew: boolean) {
+      return request<SubscriptionView>("/api/v1/billing/subscription/renew", {
+        method: "PATCH",
+        body: JSON.stringify({ autoRenew }),
+      });
+    },
+    exportPrivacyData() {
+      return request<{
+        accountId: string;
+        exportedAt: string;
+        compliance: string[];
+        planCode: string;
+        invoiceCount: number;
+        piiStatus: string;
+      }>("/api/v1/privacy/export");
     },
   };
 }

@@ -497,6 +497,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/billing/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Parent-gated IDR (Midtrans/Xendit) or USD (Stripe) sandbox checkout */
+        post: operations["billing-checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List localized IDR & USD plans and BILLING_ENABLED feature flag status */
+        get: operations["billing-plans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get live subscription status, entitlements, and invoice receipts */
+        get: operations["billing-subscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/billing/subscription/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancel or resume subscription auto-renewal (Parent-gated) */
+        patch: operations["billing-toggle-renew"];
+        trace?: never;
+    };
+    "/api/v1/billing/webhooks/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Idempotent payment webhook (Midtrans/Xendit/Stripe) updating entitlements immediately */
+        post: operations["billing-webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/bonus-gift": {
         parameters: {
             query?: never;
@@ -999,6 +1084,40 @@ export interface paths {
         };
         /** Parent Portal family dashboard snapshot (streaks, mastery counts, top focus areas) */
         get: operations["parent-overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/erasure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** UU PDP & COPPA right-to-delete account erasure (Parent-gated) */
+        delete: operations["privacy-erasure"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/privacy/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** UU PDP & COPPA data portability export */
+        get: operations["privacy-export"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1808,6 +1927,65 @@ export interface components {
             readonly $schema?: string;
             date: string;
         };
+        "Billing-checkoutRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Billing-checkoutRequest.json
+             */
+            readonly $schema?: string;
+            /** @default IDR */
+            currency: string;
+            /** @default QRIS */
+            paymentMethod: string;
+            planCode: string;
+        };
+        "Billing-plansResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Billing-plansResponse.json
+             */
+            readonly $schema?: string;
+            billingEnabled: boolean;
+            plans: components["schemas"]["PlanTier"][] | null;
+        };
+        "Billing-toggle-renewRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Billing-toggle-renewRequest.json
+             */
+            readonly $schema?: string;
+            autoRenew: boolean;
+        };
+        "Billing-webhookRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Billing-webhookRequest.json
+             */
+            readonly $schema?: string;
+            accountId: string;
+            /** @default IDR */
+            currency: string;
+            eventId: string;
+            /** @default PAYMENT_SUCCEEDED */
+            eventType: string;
+            /** @default QRIS */
+            paymentMethod: string;
+            planCode: string;
+        };
+        "Billing-webhookResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Billing-webhookResponse.json
+             */
+            readonly $schema?: string;
+            subscription: components["schemas"]["SubscriptionView"];
+            wasDuplicate: boolean;
+        };
         BonusGiftStatus: {
             /**
              * Format: uri
@@ -2002,6 +2180,21 @@ export interface components {
             planetCode: string;
             planetName: string;
             title: string;
+        };
+        CheckoutSession: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CheckoutSession.json
+             */
+            readonly $schema?: string;
+            amountDisplay: string;
+            checkoutId: string;
+            currency: string;
+            paymentMethod: string;
+            provider: string;
+            sandboxUrl: string;
+            status: string;
         };
         ChildProfile: {
             avatarItemId: string;
@@ -2297,6 +2490,28 @@ export interface components {
                 };
             };
         };
+        Entitlements: {
+            allFeaturesUnlocked: boolean;
+            billingEnabled: boolean;
+            brainGalaxyHours: string;
+            fullHotsAndQuiz: boolean;
+            fullStories: boolean;
+            planCode: string;
+        };
+        ErasureReceipt: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ErasureReceipt.json
+             */
+            readonly $schema?: string;
+            accountId: string;
+            purged: boolean;
+            /** Format: date-time */
+            purgedAt: string;
+            /** Format: int64 */
+            retainedPii: number;
+        };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
             location?: string;
@@ -2507,6 +2722,17 @@ export interface components {
             label?: string;
             prefix?: string;
             suffix?: string;
+        };
+        InvoiceReceipt: {
+            amount: string;
+            currency: string;
+            id: string;
+            /** Format: date-time */
+            issuedAt: string;
+            paymentMethod: string;
+            planCode: string;
+            provider: string;
+            status: string;
         };
         LeaderboardBoard: {
             /**
@@ -2791,6 +3017,19 @@ export interface components {
             maskedPhone: string;
             name: string;
         };
+        PlanTier: {
+            billingCycle: string;
+            code: string;
+            features: string[] | null;
+            name: string;
+            paymentMethods: string[] | null;
+            /** Format: int64 */
+            priceIdr: number;
+            /** Format: double */
+            priceUsd: number;
+            recommended: boolean;
+            tagline: string;
+        };
         PlanetWorld: {
             accentColor: string;
             chapters: components["schemas"]["ChapterSummary"][] | null;
@@ -2853,6 +3092,22 @@ export interface components {
             paperCode: string;
             questions: components["schemas"]["RenderedQuestion"][] | null;
             title: string;
+        };
+        PrivacyExportBundle: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PrivacyExportBundle.json
+             */
+            readonly $schema?: string;
+            accountId: string;
+            compliance: string[] | null;
+            /** Format: date-time */
+            exportedAt: string;
+            /** Format: int64 */
+            invoiceCount: number;
+            piiStatus: string;
+            planCode: string;
         };
         ProficiencySummary: {
             /**
@@ -3167,6 +3422,26 @@ export interface components {
             studentId: string;
             tempPassword: string;
             username: string;
+        };
+        SubscriptionView: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SubscriptionView.json
+             */
+            readonly $schema?: string;
+            accountId: string;
+            autoRenew: boolean;
+            billingEnabled: boolean;
+            /** Format: date-time */
+            currentPeriodEnd: string;
+            entitlements: components["schemas"]["Entitlements"];
+            /** Format: date-time */
+            graceUntil?: string;
+            invoices: components["schemas"]["InvoiceReceipt"][] | null;
+            planCode: string;
+            planName: string;
+            status: string;
         };
         SundayMeteorResult: {
             /**
@@ -4596,6 +4871,188 @@ export interface operations {
             };
         };
     };
+    "billing-checkout": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Billing-checkoutRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutSession"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "billing-plans": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Billing-plansResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "billing-subscription": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "billing-toggle-renew": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Billing-toggle-renewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "billing-webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Billing-webhookRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Billing-webhookResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "bonus-gift-status": {
         parameters: {
             query?: {
@@ -5655,6 +6112,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParentChildOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "privacy-erasure": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErasureReceipt"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "privacy-export": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+                "X-Role"?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivacyExportBundle"];
                 };
             };
             /** @description Error */
