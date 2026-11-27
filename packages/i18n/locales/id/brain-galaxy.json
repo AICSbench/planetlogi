@@ -1,0 +1,37 @@
+{
+  "title": "Pulau Brain Galaxy",
+  "subtitle": "Latih Memori, Fleksibilitas, Kecepatan, Pemecahan Masalah, dan Petualangan di 5 zona kosmik!",
+  "timerLabel": "Sisa Waktu Sehat Hari Ini",
+  "timerExpiredTitle": "Batas Sehat 25 Menit Tercapai!",
+  "timerExpiredBody": "Latihan otak hari ini hebat! Brain Galaxy berhenti otomatis agar matamu bisa istirahat. Kembali lagi besok ya!",
+  "entryCost": "1 AC / hari",
+  "unlockedToday": "Terbuka Hari Ini (Gratis Masuk Lagi)",
+  "bestScore": "Skor Terbaik: {{score}}",
+  "playButton": "Mainkan Mini-Game",
+  "backToIsland": "Kembali ke Pulau Galaksi",
+  "scoreLabel": "Skor",
+  "submitScore": "Simpan Skor Tertinggi",
+  "newRecord": "Rekor Galaksi Baru! Terbaik: {{best}}",
+  "savedScore": "Skor tersimpan! Terbaik: {{best}}",
+  "zones": {
+    "MEMORY": "Zona Memori",
+    "FLEXIBILITY": "Zona Fleksibilitas",
+    "SPEED": "Zona Kecepatan",
+    "PROBLEM_SOLVING": "Zona Pemecahan Masalah",
+    "ADVENTURE": "Zona Petualangan"
+  },
+  "instructions": {
+    "orbitPairs": "Ketuk dua kartu kosmik untuk mencocokkan pasangan matematika yang bernilai sama!",
+    "ruleSwitcher": "Perhatikan aturan aktif di atas! Tekan YA jika meteor cocok dengan aturan, atau TIDAK jika berbeda.",
+    "cometBlitz": "Ketuk komet dengan nilai matematika TERBESAR secepat mungkin!",
+    "balanceScale": "Ketuk beban asteroid agar totalnya sama persis dengan target di kiri!",
+    "starPathfinder": "Pilih 3 petak energi yang jumlahnya sama persis dengan target rover!"
+  },
+  "ruleEven": "ATURAN AKTIF: BILANGAN GENAP?",
+  "ruleCyan": "ATURAN AKTIF: METEOR BIRU CYAN?",
+  "yesBtn": "YA (Cocok)",
+  "noBtn": "TIDAK (Lewati)",
+  "targetLabel": "Target",
+  "currentSum": "Jumlah Saat Ini",
+  "resetScale": "Hapus Pilihan"
+}

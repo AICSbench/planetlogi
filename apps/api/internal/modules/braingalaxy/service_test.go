@@ -1,0 +1,65 @@
+package braingalaxy
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
+)
+
+func TestBrainGalaxyNoDoubleChargeAnd25MinServerLock(t *testing.T) {
+	ctx := context.Background()
+	ledger := economy.NewMemoryLedger(economy.Wallet{StudentID: "stu-bg", AstroCoins: 10})
+	svc := NewService(ledger)
+	svc.SetEnforceHours(true)
+
+	// 10:00 Asia/Jakarta (03:00 UTC) -> open for both school & individual
+	now := time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return now })
+
+	// First entry deducts 1 AC
+	_, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs")
+	if err != nil {
+		t.Fatalf("first EnterGame failed: %v", err)
+	}
+	// Re-entering SAME game same day MUST NOT double-charge 1 AC!
+	_, _, err = svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs")
+	if err != nil {
+		t.Fatalf("second EnterGame failed: %v", err)
+	}
+	probe, _ := ledger.Apply(ctx, economy.MutationRequest{
+		StudentID:      "stu-bg",
+		Currency:       economy.CurrencyAC,
+		Delta:          1,
+		SourceType:     "PROBE",
+		IdempotencyKey: "bg-probe-1",
+	})
+	if probe.Wallet.AstroCoins != 10-1+1 {
+		t.Fatalf("expected exactly 1 AC deducted for repeat same-day entry, wallet=%d", probe.Wallet.AstroCoins)
+	}
+
+	// Simulate 25 minutes passing on the SERVER clock (even if client sends negative/0 hint)
+	for i := 0; i < 25; i++ {
+		now = now.Add(60 * time.Second)
+		hb, hbErr := svc.Heartbeat("stu-bg", "Asia/Jakarta", "orbit-pairs", -999)
+		if i < 24 && hbErr != nil {
+			t.Fatalf("unexpected lock at minute %d: %v", i+1, hbErr)
+		}
+		if i == 24 && (hbErr != ErrDailyLimitReached || !hb.IsLockedByTimer || hb.RemainingSec != 0) {
+			t.Fatalf("expected hard lock at 25 min, got err=%v hb=%+v", hbErr, hb)
+		}
+	}
+
+	// Entering another game after 25 min MUST be rejected
+	if _, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "comet-blitz"); err != ErrDailyLimitReached {
+		t.Fatalf("expected ErrDailyLimitReached, got %v", err)
+	}
+
+	// Verify school operating hours (08:00-18:00): 19:00 local time (12:00 UTC) must be closed
+	svc.SetParentLimit("stu-school", ParentLimitConfig{AccountType: "SCHOOL", DailyCapMin: 20})
+	svc.SetClockForTest(func() time.Time { return time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC) })
+	if _, _, err := svc.EnterGame(ctx, "stu-school", "Asia/Jakarta", "orbit-pairs"); err != ErrBrainGalaxyClosed {
+		t.Fatalf("expected ErrBrainGalaxyClosed for school account at 19:00, got %v", err)
+	}
+}

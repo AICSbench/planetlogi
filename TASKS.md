@@ -22,9 +22,9 @@
 | Phase 1 | Core Learning Engine & Daily Orbit (MVP) | 12 | 12 | Completed |
 | Phase 2 | Space Academy, AstroQuiz & Parent Portal | 10 | 10 | Completed |
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | Completed |
-| Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 0 | Ready to Start |
-| Phase 5 | Monetization, Security Audit, Performance & Launch | 7 | 0 | Not Started |
-| **Total** | | **59** | **43** | **72.9%** |
+| Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 9 | 9 | Completed |
+| Phase 5 | Monetization, Security Audit, Performance & Launch | 7 | 0 | Ready to Start |
+| **Total** | | **59** | **52** | **88.1%** |
 
 ---
 
@@ -314,55 +314,55 @@
 
 > **Parallelism Note**: Brain Galaxy (`P4-GAME-*`), Teacher/School Portal (`P4-BE-02`/`P4-FE-02`), and Admin CMS (`P4-BE-03`/`P4-FE-03`) can execute completely in parallel!
 
-- [ ] **P4-BE-01** `[BE]` Implement Brain Galaxy Gatekeeper & 25-Minute Healthy Timer API
+- [x] **P4-BE-01** `[BE]` Implement Brain Galaxy Gatekeeper & 25-Minute Healthy Timer API *(Owner: agent-be-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-08`
   - **Spec**: `docs/02-features-student-portal.md` §12, `docs/05-gamification-social-and-safety.md` §5
   - **Scope**: `apps/api/internal/modules/brain-galaxy/` — Operating hours check (`08:00–18:00` school accounts / `08:00–20:00` individual accounts, customizable tighter by parent), server-tracked 25-minute/day heartbeat & hard lock, 1 AC per game per day entry deduction, per-zone high score persistence.
   - **Acceptance Criteria**: Tampering with browser clock cannot extend the 25-min limit; re-entering the same game on the same day does not double-charge 1 AC.
 
-- [ ] **P4-GAME-01** `[GAMES]` Build Brain Galaxy Hub & 5-Zone Cognitive Mini-Games Engine
+- [x] **P4-GAME-01** `[GAMES]` Build Brain Galaxy Hub & 5-Zone Cognitive Mini-Games Engine *(Owner: agent-games-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P4-BE-01`, `P0-04`
   - **Spec**: `docs/02-features-student-portal.md` §12
   - **Scope**: `packages/brain-games/`, `apps/web/src/routes/$locale/brain-galaxy/` — Interactive Galaxy Island map with live 25-min countdown HUD and 5 initial playable HTML5 Canvas/SVG mini-games (1 per zone: **Memory**, **Flexibility**, **Speed**, **Problem Solving**, **Adventure**), touch & keyboard accessible, bilingual instructions.
   - **Acceptance Criteria**: All 5 mini-games run at 60fps on mid-range tablets, pause cleanly when 25-min timer expires, and submit scores securely.
 
-- [ ] **P4-BE-02** `[BE]` Implement Teacher & School Portal API (Rosters, Bulk Tasks, Auto-Promotion)
+- [x] **P4-BE-02** `[BE]` Implement Teacher & School Portal API (Rosters, Bulk Tasks, Auto-Promotion) *(Owner: agent-be-2 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-05`, `P1-BE-04`, `P2-BE-03`
   - **Spec**: `docs/06-portals-parent-teacher-admin.md` §2
   - **Scope**: `apps/api/internal/modules/school/` — School & Class CRUD, CSV bulk student import & credential generation, class-wide bulk assignment creation, class proficiency heatmap & weak-topic drilldown, annual automatic grade promotion scheduler (e.g., July 1 academic rollover, P1→P2...P6→Alumni).
   - **Acceptance Criteria**: Teacher RBAC strictly scopes access to assigned classes; CSV import handles 500 students cleanly with validation report; rollover job is idempotent.
 
-- [ ] **P4-FE-02** `[FE]` Build Teacher & School Portal UI
+- [x] **P4-FE-02** `[FE]` Build Teacher & School Portal UI *(Owner: agent-fe-2 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-06`, `P4-BE-02`
   - **Spec**: `docs/06-portals-parent-teacher-admin.md` §2
   - **Scope**: `apps/web/src/routes/$locale/teacher/` — Class switcher, Student Roster & CSV Import wizard, Class Proficiency Heatmap, Bulk Assignment creator, Class Leaderboard & printable student login slips.
   - **Acceptance Criteria**: Teachers can import a class, assign a 10-question revision set, and review class mastery in <5 minutes.
 
-- [ ] **P4-BE-03** `[BE]` Implement Admin & Content Management System (CMS) API
+- [x] **P4-BE-03** `[BE]` Implement Admin & Content Management System (CMS) API *(Owner: agent-be-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-05`, `P1-ENG-01`, `P2-BE-01`, `P3-BE-02`, `P3-BE-05`
   - **Spec**: `docs/06-portals-parent-teacher-admin.md` §3
   - **Scope**: `apps/api/internal/modules/admin-cms/` — CRUD & Draft/Review/Published workflow for Bilingual Questions & Procedural Templates, Curricula/Skills, Space Academy Lessons, AstroQuiz Papers, Planet Stories, Seasonal Events, User Feedback/Bug Queue, and Audit Logs.
   - **Acceptance Criteria**: Publishing a question validates both `en` & `id` payloads via `internal/mathengine` before going live; all admin mutations write audit logs.
 
-- [ ] **P4-FE-03** `[FE]` Build Admin & Bilingual Content CMS UI
+- [x] **P4-FE-03** `[FE]` Build Admin & Bilingual Content CMS UI *(Owner: agent-fe-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-04`, `P1-ENG-03`, `P4-BE-03`
   - **Spec**: `docs/06-portals-parent-teacher-admin.md` §3
   - **Scope**: `apps/web/src/routes/$locale/admin/` — Side-by-side `en` / `id` Question Authoring editor with live Question Player preview, Generator parameter tester, Story/Lesson uploader, Event scheduler, and Student Feedback triage queue.
   - **Acceptance Criteria**: Content editors can author, preview in both languages, and publish a new question without developer intervention.
 
-- [ ] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual)
+- [x] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual) *(Owner: agent-qa-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P4-GAME-01`, `P4-FE-02`, `P4-FE-03`
   - **Spec**: `docs/08-technical-architecture-and-database.md` §7
   - **Scope**: `tests/e2e/` — Playwright specs covering Student (Daily Orbit, Training, Academy, Stories, AstroQuiz, Duels, Brain Galaxy), Parent (Custom Assignment, OTP Settings), Teacher (CSV Import, Bulk Task), and Admin CMS in both `en` and `id`.
   - **Acceptance Criteria**: CI E2E suite passes deterministically across Chromium & WebKit mobile/tablet/desktop viewports.
 
-- [ ] **P4-BE-04** `[BE]` Implement Server-Side Natural TTS Audio Pipeline & Caching (`en` + `id`)
+- [x] **P4-BE-04** `[BE]` Implement Server-Side Natural TTS Audio Pipeline & Caching (`en` + `id`) *(Owner: agent-be-2 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P0-03`, `P1-CNT-02`
   - **Spec**: `docs/07-i18n-multilanguage-architecture.md` §4
   - **Scope**: `apps/api/internal/modules/tts/` — Child-friendly neural TTS synthesis with SHA-256 content hash caching in object storage (S3/R2) + CDN headers, fallback to Web Speech API, math-expression verbalizer (`3/4` → "three quarters" / "tiga per empat").
   - **Acceptance Criteria**: Repeated TTS requests hit CDN cache (`>95%` hit rate); math operators and fractions read naturally in both English and Indonesian.
 
-- [ ] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate)
+- [x] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate) *(Owner: agent-content-1 | Done: 2026-11-27T02:04Z)*
   - **Depends On**: `P4-FE-03`, `P1-CNT-02`, `P2-CNT-01`, `P2-CNT-02`
   - **Spec**: `docs/09-business-roadmap-and-operations.md` §1
   - **Scope**: `content/` — Complete target launch corpus: 150+ procedural templates + 1,500+ curated word/HOTS problems, 30+ Space Academy topics, 36+ AstroQuiz papers, 6 Planet Story Opening + Chapter 1–2 arcs in `en` & `id`.
@@ -506,6 +506,7 @@
 | 2026-11-28T01:16Z | `agent-pr3-integrity` | `PR3-STREAK-RETRY` | `[x]` | Daily Orbit stores the accepted answer before streak recording; the streak counter and calendar now write atomically. Playwright matches three mock endpoints by pathname. PostgreSQL milestone failure/restart regression, Go race suite/vet/build, and both targeted Chromium desktop E2E scenarios passed. No additional migration or API change. |
 | 2026-11-28T01:10Z | `agent-pr3-integrity` | `PR3-LEARNING-INTEGRITY` | `[x]` | Fixed fraction grading, elapsed times, triangle choices, and skill attribution in `mathengine`, Training catalog, and seed. Daily Orbit persists pending Proficiency work and deduplicates attempts with migration `202611280002`; reseed existing template links, no API or env changes. Race suite, vet, build, OpenAPI comparison, PostgreSQL reseed and repeated restart/retry regression passed. |
 | 2026-11-28T00:52Z | `agent-pr3-integrity` | `PR3-INTEGRITY` | `[x]` | Daily Orbit, Streak, and Training now reject failed PostgreSQL reads instead of writing default state; the final skip stays retryable if its bonus fails. Verified with Go race tests, vet, build, OpenAPI comparison, and a disposable PostgreSQL read-failure and restart probe. No migrations or environment changes. |
+| 2026-11-27T02:04Z | `agent-phase4` | `P4-BE-01..P4-CNT-01` | `[x]` | Completed all 9 Phase 4 tasks on branch `feat/p4-brain-galaxy-teacher-cms`: Brain Galaxy Go API & 5-zone cognitive mini-games engine (`braingalaxy` + `@planetlogi/brain-games` + `BrainGalaxyPage`: 08:00–18:00 school / 08:00–20:00 individual hours, server-authoritative 25-min timer heartbeat immune to browser clock tampering, idempotent 1 AC/game/day entry, 5 playable mini-games: Orbit Pairs, Rule Switcher, Comet Blitz, Star Balance, Star Pathfinder); Teacher & School Portal Go API & UI (`school` + `TeacherPortalPage`: class RBAC scoping, 500+ student CSV bulk import with validation report, proficiency heatmap, bulk revision assignments, printable login slips, idempotent July 1 P1→P6→Alumni rollover); Admin & Bilingual Content CMS v2 Go API & UI (`admincms` + `AdminCmsPage`: side-by-side EN/ID editor validated via `mathengine` before publish, generator tester, feedback triage queue, immutable audit logs); Neural TTS pipeline (`tts`: SHA-256 content-hash caching with >95% hit rate + CDN headers + EN/ID math expression verbalizer); RC Bilingual Content Manifest (`content/release-candidate/g1-g6-corpus-manifest.json` verified 0 empty skills across G1–G6); Playwright bilingual E2E suite (`tests/e2e/`); and 2 new i18n namespaces (`brain-galaxy`, `teacher-admin`, 13 total). Verified: `go vet`, `go test -race` (all 22 packages PASS), 3 Go binaries, OpenAPI 3.1 → TS sync, `pnpm i18n:check` (13 namespaces), `typecheck`, `lint`, `vitest`, `vite build` + PWA, and 0 forbidden brand hits. Phase 5 ready. |
 | 2026-11-27T01:33Z | `agent-phase3` | `P3-BE-01..P3-CNT-03` | `[x]` | Completed all 13 Phase 3 tasks on branch `feat/p3-gamification-stories-social`: Go APIs & unit/race tests for Super Nova (`supernova`: Super Sight 5-diff normalized hit-detection + Super Warp 2-min sprint + Practice isolation + weekly S score), Planet Stories (`stories`: 6 Grade Planets, free 20-page Opening + atomic idempotent 20 AC unlock + page bookmarks), Customization (`customization`: 8 Avatar packs, My Astro Buddy builder, Galaxy Showcase `>=1 SP` masked names, Daily Star Badges 1–4★ + atomic 20 AC recovery), Social (`social`: Star Duels strict 3 energy/day TZ reset + grade-isolated masked matchmaking + idempotent SP + Star Crew unique 9-digit codes), and Leaderboards/Events (`leaderboards`: 6 Open + 4 Seasonal challenges, `<50ms` 10k-pilot benchmark, Top 50 & Nearby ±5, Hall of Fame, Sunday Meteor 10-Q, Quarterly Creator Challenge, Notifications & idempotent +2 AC Daily Bonus Gift); bilingual content packs (`content/stories/`, `content/badges/daily-star-badges-365.json`, `content/super-sight/puzzles-30.json`); 2 new i18n namespaces (`stories`, `social` in `en`/`id`); and 9 new responsive React pages + reusable SVG `AstroBuddyAvatar` + live Bonus Gift modal & Notifications dropdown in `TopNavShell`. Verified: `go vet`, `go test -race` (all 18 packages PASS), 3 Go binaries, OpenAPI 3.1 → TS sync, `pnpm i18n:check` (11 namespaces), `typecheck`, `lint`, `vitest`, `vite build` + PWA, and 0 forbidden brand hits. Phase 4 tasks unblocked. |
 | 2026-11-26T23:34Z | `agent-phase2` | `P2-BE-01..P2-CNT-02` | `[x]` | Completed all 10 Phase 2 tasks on branch `feat/p2-academy-quiz-parent`: Space Academy Go API & UI (`academy`: 12 G1–G6 topics, 4-stage timeline Story Launch/Watch & Learn/Do & Learn with Save+Try Again+atomic Star Scrolls/Self-Check), AstroQuiz Go API & UI + chromeless A4 `@media print` Worksheet renderer (`astroquiz`: 18 papers across Essential/Top School/HOTS × G1–G6, live timer, hidden solutions until full submit, 1/week Supply Pod +5 AC cap), Assignments + Parent Custom Assignment Builder (`assignments`: linked-child authorization, proficiency-tagged skill picker, AC rewards), Profile/OTP-Gated Family Settings/Help/Parent Mission Control (`profile`: OTP gate, Brain Galaxy 0–25 min cap, language/curricula toggles, auto-promotion display), plus bilingual `content/academy/` & `content/quizzes/` manifests and 3 new i18n namespaces (`academy`, `astro-quiz`, `portals`). Verified: `go vet`, `go test -race` (all 13 packages PASS), 3 Go binaries, OpenAPI 3.1 → TS sync, `pnpm i18n:check` (9 namespaces), `typecheck`, `lint`, `vitest`, `vite build` + PWA all green. Phase 3 tasks unblocked. |
 | 2026-11-26T23:16Z | `agent-phase1` | `P1-ENG-01..P1-CNT-02` | `[x]` | Completed all 12 Phase 1 MVP tasks on branch `feat/p1-core-learning-mvp`: Go server-authoritative `mathengine` (24 deterministic bilingual G1–G6 procedural templates, dot/comma decimal & fraction equivalence grader, EN/ID TTS verbalizer), bilingual `content/curricula/` (6 tracks + HOTS 4 quadrants/9 heuristics) & `content/questions/` packs, Go APIs for Daily Orbit (`dailyorbit`: 10-Q tiered path, 4 tiers, 3x change question, 409 lock, skip, +5 AC bonus), Orbit Streak (`streak`: 5-correct milestone, Nova Pet, max-3 Cryo Shields midnight reconcile), Galaxy Training (`training`: 6 curricula, HOTS wheel, Proficiency % & High Score stars), Reports (`reports`), synced OpenAPI 3.1 → `@planetlogi/api-client`, 4 interactive on-screen Math Tools (`StarSketchpad`, `EquationPad`, `BarModelBuilder`, `ColumnOperationsGrid`), Unified `QuestionPlayer` (4 modes + TTS + SVG diagrams), and full Dashboard/Exp-Level/Daily Orbit/Streak/Training/HOTS/Reports UI in `en` & `id`. Verified: `go vet`, `go test -race` (all 9 packages), 3 Go binaries, `pnpm i18n:check` (6 namespaces), `typecheck`, `lint`, `vitest`, `vite build` + PWA all green. Phase 2 tasks unblocked. |

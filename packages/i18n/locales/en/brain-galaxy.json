@@ -1,0 +1,37 @@
+{
+  "title": "Brain Galaxy Island",
+  "subtitle": "Train Memory, Flexibility, Speed, Problem Solving, and Adventure in 5 cosmic zones!",
+  "timerLabel": "Healthy Daily Time Left",
+  "timerExpiredTitle": "25-Minute Healthy Play Complete!",
+  "timerExpiredBody": "Awesome brain workout today! Brain Galaxy pauses cleanly so your eyes can rest. Come back tomorrow!",
+  "entryCost": "1 AC / day",
+  "unlockedToday": "Unlocked Today (Free Re-entry)",
+  "bestScore": "Best Score: {{score}}",
+  "playButton": "Launch Mini-Game",
+  "backToIsland": "Back to Galaxy Island",
+  "scoreLabel": "Score",
+  "submitScore": "Save High Score",
+  "newRecord": "New Galaxy Record! Best: {{best}}",
+  "savedScore": "Score saved! Best: {{best}}",
+  "zones": {
+    "MEMORY": "Memory Zone",
+    "FLEXIBILITY": "Flexibility Zone",
+    "SPEED": "Speed Zone",
+    "PROBLEM_SOLVING": "Problem Solving Zone",
+    "ADVENTURE": "Adventure Zone"
+  },
+  "instructions": {
+    "orbitPairs": "Tap two cosmic cards to match equivalent math pairs!",
+    "ruleSwitcher": "Check the active rule badge above! Press YES if the meteor matches the rule, or NO otherwise.",
+    "cometBlitz": "Tap the comet with the LARGER math value as fast as you can!",
+    "balanceScale": "Tap asteroid weights to equal the exact target weight on the left!",
+    "starPathfinder": "Select 3 energy tiles whose sum equals the rover's exact target!"
+  },
+  "ruleEven": "ACTIVE RULE: EVEN NUMBER?",
+  "ruleCyan": "ACTIVE RULE: CYAN METEOR?",
+  "yesBtn": "YES (Match)",
+  "noBtn": "NO (Skip)",
+  "targetLabel": "Target",
+  "currentSum": "Current Sum",
+  "resetScale": "Clear Selection"
+}

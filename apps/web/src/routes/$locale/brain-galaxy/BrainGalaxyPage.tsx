@@ -1,0 +1,459 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { Clock, Lock, Trophy } from "lucide-react";
+import type { Locale } from "@planetlogi/i18n";
+import type { MiniGameZone } from "@planetlogi/api-client";
+import {
+  createMemoryDeck,
+  generateBalancePuzzle,
+  generateFlexRound,
+  generatePathfinderLevel,
+  generateSpeedRound,
+  isScaleBalanced,
+  type MemoryCard,
+} from "@planetlogi/brain-games";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { apiClient } from "../../../store/authStore";
+
+function formatClock(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+export function BrainGalaxyPage({ locale }: { locale: Locale }) {
+  const { t } = useTranslation("brain-galaxy");
+  const qc = useQueryClient();
+
+  const [activeGame, setActiveGame] = useState<MiniGameZone | null>(null);
+  const [remainingSec, setRemainingSec] = useState(1500);
+  const [timerLocked, setTimerLocked] = useState(false);
+  const [score, setScore] = useState(0);
+  const [scoreNotice, setScoreNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
+
+  // Per-game interactive state
+  const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
+  const [flippedIds, setFlippedIds] = useState<string[]>([]);
+  const [flexIdx, setFlexIdx] = useState(0);
+  const [speedIdx, setSpeedIdx] = useState(0);
+  const [balanceLvl, setBalanceLvl] = useState(0);
+  const [chosenWeights, setChosenWeights] = useState<number[]>([]);
+  const [pathLvl, setPathLvl] = useState(0);
+  const [chosenTileIdxs, setChosenTileIdxs] = useState<number[]>([]);
+
+  const hubQuery = useQuery({
+    queryKey: ["brain-galaxy-hub", locale],
+    queryFn: () => apiClient.getBrainGalaxyHub(locale),
+  });
+
+  useEffect(() => {
+    if (hubQuery.data) {
+      setRemainingSec(hubQuery.data.remainingSec);
+      setTimerLocked(hubQuery.data.isLockedByTimer);
+    }
+  }, [hubQuery.data]);
+
+  const enterMut = useMutation({
+    mutationFn: (gameId: string) => apiClient.enterBrainGalaxyGame(gameId, locale),
+    onSuccess: (res, gameId) => {
+      const fullZone =
+        hubQuery.data?.zones.find((z) => z.gameId === gameId) ?? res.zone;
+      setActiveGame(fullZone);
+      setRemainingSec(res.heartbeat.remainingSec);
+      setTimerLocked(res.heartbeat.isLockedByTimer);
+      setScore(0);
+      setScoreNotice(null);
+      setErrorNotice(null);
+      setDeck(createMemoryDeck(Date.now() % 100));
+      setFlippedIds([]);
+      setFlexIdx(0);
+      setSpeedIdx(0);
+      setBalanceLvl(0);
+      setChosenWeights([]);
+      setPathLvl(0);
+      setChosenTileIdxs([]);
+      void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+    },
+    onError: (err: Error) => setErrorNotice(err.message),
+  });
+
+  const heartbeatMut = useMutation({
+    mutationFn: (vars: { gameId: string; elapsedSec: number }) =>
+      apiClient.sendBrainGalaxyHeartbeat(vars.gameId, vars.elapsedSec),
+    onSuccess: (hb) => {
+      setRemainingSec(hb.remainingSec);
+      if (hb.isLockedByTimer) {
+        setTimerLocked(true);
+      }
+    },
+  });
+
+  const submitScoreMut = useMutation({
+    mutationFn: () => apiClient.submitBrainGalaxyScore(activeGame!.gameId, score),
+    onSuccess: (res) => {
+      setScoreNotice(
+        res.isNewRecord
+          ? t("newRecord", { best: res.bestScore })
+          : t("savedScore", { best: res.bestScore })
+      );
+      void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+    },
+  });
+
+  // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
+  useEffect(() => {
+    if (!activeGame || timerLocked) return;
+    const tick = window.setInterval(() => {
+      setRemainingSec((r) => {
+        if (r <= 1) {
+          setTimerLocked(true);
+          return 0;
+        }
+        return r - 1;
+      });
+    }, 1000);
+    const beat = window.setInterval(() => {
+      heartbeatMut.mutate({ gameId: activeGame.gameId, elapsedSec: 10 });
+    }, 10000);
+    return () => {
+      window.clearInterval(tick);
+      window.clearInterval(beat);
+    };
+  }, [activeGame, timerLocked, heartbeatMut]);
+
+  // Memory card tap
+  function handleMemoryTap(card: MemoryCard) {
+    if (timerLocked || card.matched || flippedIds.includes(card.id) || flippedIds.length >= 2) return;
+    const next = [...flippedIds, card.id];
+    setFlippedIds(next);
+    if (next.length === 2) {
+      const first = deck.find((c) => c.id === next[0]);
+      const second = deck.find((c) => c.id === next[1]);
+      if (first && second && first.pairId === second.pairId) {
+        setDeck((d) =>
+          d.map((c) => (c.pairId === first.pairId ? { ...c, matched: true } : c))
+        );
+        setScore((s) => s + 25);
+        setFlippedIds([]);
+      } else {
+        window.setTimeout(() => setFlippedIds([]), 650);
+      }
+    }
+  }
+
+  // Active 25-min Healthy Pause Screen
+  if (timerLocked) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <GalaxyCard className="py-10 text-center space-y-4 border-amber-400/40">
+          <Lock className="mx-auto h-10 w-10 text-amber-300" />
+          <h1 className="text-2xl font-extrabold text-white">{t("timerExpiredTitle")}</h1>
+          <p className="text-sm text-slate-300">{t("timerExpiredBody")}</p>
+          {activeGame ? (
+            <GalaxyButton onClick={() => setActiveGame(null)}>{t("backToIsland")}</GalaxyButton>
+          ) : null}
+        </GalaxyCard>
+      </div>
+    );
+  }
+
+  // Active Mini-Game Stage (All 5 Zones playable with touch & keyboard!)
+  if (activeGame) {
+    const flexRound = generateFlexRound(flexIdx);
+    const speedRound = generateSpeedRound(speedIdx);
+    const balPuzzle = generateBalancePuzzle(balanceLvl);
+    const pathLevel = generatePathfinderLevel(pathLvl);
+    const chosenPathSum = chosenTileIdxs.reduce((acc, idx) => acc + (pathLevel.tiles[idx] ?? 0), 0);
+
+    return (
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+              {t(`zones.${activeGame.zone}`)}
+            </p>
+            <h1 className="text-2xl font-extrabold text-white">
+              {activeGame.icon} {activeGame.title}
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 rounded-xl bg-amber-500/20 px-3 py-2 text-sm font-extrabold text-amber-200 planetlogi-tabular">
+              <Clock className="h-4 w-4" /> {formatClock(remainingSec)}
+            </span>
+            <span className="rounded-xl bg-emerald-500/20 px-3 py-2 text-sm font-extrabold text-emerald-200 planetlogi-tabular">
+              {t("scoreLabel")}: {score}
+            </span>
+          </div>
+        </div>
+
+        {/* 1. MEMORY: Orbit Pairs */}
+        {activeGame.gameId === "orbit-pairs" ? (
+          <GalaxyCard className="space-y-4">
+            <p className="text-sm text-slate-200">{t("instructions.orbitPairs")}</p>
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+              {deck.map((card) => {
+                const open = card.matched || flippedIds.includes(card.id);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => handleMemoryTap(card)}
+                    className={`min-h-20 rounded-2xl border text-lg font-extrabold transition-all cursor-pointer ${
+                      card.matched
+                        ? "border-emerald-400 bg-emerald-500/25 text-emerald-100"
+                        : open
+                          ? "border-cyan-300 bg-[#6366F1] text-white"
+                          : "border-indigo-400/30 bg-[#1E2A55] text-indigo-300 hover:bg-[#2A3A73]"
+                    }`}
+                  >
+                    {open ? card.label : "★"}
+                  </button>
+                );
+              })}
+            </div>
+          </GalaxyCard>
+        ) : null}
+
+        {/* 2. FLEXIBILITY: Rule Switcher */}
+        {activeGame.gameId === "rule-switcher" ? (
+          <GalaxyCard className="space-y-5 text-center py-6">
+            <p className="text-sm text-slate-300">{t("instructions.ruleSwitcher")}</p>
+            <span className="inline-block rounded-xl bg-indigo-500/30 px-4 py-2 text-sm font-extrabold text-cyan-200">
+              {flexRound.rule === "EVEN" ? t("ruleEven") : t("ruleCyan")}
+            </span>
+            <div className="flex justify-center">
+              <div
+                className={`flex h-28 w-28 items-center justify-center rounded-full text-4xl font-extrabold text-slate-950 shadow-xl ${
+                  flexRound.color === "cyan" ? "bg-[#22D3EE]" : "bg-[#FBBF24]"
+                }`}
+              >
+                {flexRound.number}
+              </div>
+            </div>
+            <div className="flex justify-center gap-3">
+              <GalaxyButton
+                onClick={() => {
+                  if (flexRound.expectedAccept) setScore((s) => s + 15);
+                  setFlexIdx((i) => i + 1);
+                }}
+              >
+                {t("yesBtn")}
+              </GalaxyButton>
+              <GalaxyButton
+                variant="secondary"
+                onClick={() => {
+                  if (!flexRound.expectedAccept) setScore((s) => s + 15);
+                  setFlexIdx((i) => i + 1);
+                }}
+              >
+                {t("noBtn")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        ) : null}
+
+        {/* 3. SPEED: Comet Blitz */}
+        {activeGame.gameId === "comet-blitz" ? (
+          <GalaxyCard className="space-y-5 text-center py-6">
+            <p className="text-sm text-slate-300">{t("instructions.cometBlitz")}</p>
+            <div className="grid grid-cols-2 gap-4">
+              <button
+                type="button"
+                onClick={() => {
+                  if (speedRound.winner === "left") setScore((s) => s + 20);
+                  setSpeedIdx((i) => i + 1);
+                }}
+                className="min-h-28 rounded-2xl border-2 border-cyan-400/50 bg-cyan-500/15 text-2xl font-extrabold text-white hover:bg-cyan-500/30 cursor-pointer"
+              >
+                ☄️ {speedRound.leftExpr}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (speedRound.winner === "right") setScore((s) => s + 20);
+                  setSpeedIdx((i) => i + 1);
+                }}
+                className="min-h-28 rounded-2xl border-2 border-amber-400/50 bg-amber-500/15 text-2xl font-extrabold text-white hover:bg-amber-500/30 cursor-pointer"
+              >
+                ☄️ {speedRound.rightExpr}
+              </button>
+            </div>
+          </GalaxyCard>
+        ) : null}
+
+        {/* 4. PROBLEM SOLVING: Star Balance */}
+        {activeGame.gameId === "balance-scale" ? (
+          <GalaxyCard className="space-y-4">
+            <p className="text-sm text-slate-300">{t("instructions.balanceScale")}</p>
+            <div className="flex flex-wrap items-center justify-around gap-4 rounded-2xl bg-[#0B1026] p-5">
+              <div className="text-center">
+                <p className="text-xs font-bold uppercase text-cyan-300">{t("targetLabel")}</p>
+                <p className="text-3xl font-extrabold text-white planetlogi-tabular">
+                  {balPuzzle.targetWeight} kg
+                </p>
+              </div>
+              <span className="text-2xl">⚖️</span>
+              <div className="text-center">
+                <p className="text-xs font-bold uppercase text-amber-300">{t("currentSum")}</p>
+                <p className="text-3xl font-extrabold text-white planetlogi-tabular">
+                  {chosenWeights.reduce((a, b) => a + b, 0)} kg
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {balPuzzle.availableWeights.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => {
+                    const next = [...chosenWeights, w];
+                    if (isScaleBalanced(balPuzzle.targetWeight, next)) {
+                      setScore((s) => s + 30);
+                      setChosenWeights([]);
+                      setBalanceLvl((l) => l + 1);
+                    } else {
+                      setChosenWeights(next);
+                    }
+                  }}
+                  className="min-h-12 min-w-16 rounded-xl bg-[#6366F1] px-4 text-base font-extrabold text-white hover:bg-indigo-400 cursor-pointer"
+                >
+                  +{w}
+                </button>
+              ))}
+              <GalaxyButton variant="secondary" onClick={() => setChosenWeights([])}>
+                {t("resetScale")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        ) : null}
+
+        {/* 5. ADVENTURE: Star Pathfinder */}
+        {activeGame.gameId === "star-pathfinder" ? (
+          <GalaxyCard className="space-y-4">
+            <p className="text-sm text-slate-300">{t("instructions.starPathfinder")}</p>
+            <div className="flex items-center justify-between rounded-xl bg-[#0B1026] px-4 py-3 text-sm font-bold">
+              <span className="text-cyan-300">
+                {t("targetLabel")}: {pathLevel.targetSum}
+              </span>
+              <span className="text-amber-300">
+                {t("currentSum")}: {chosenPathSum} ({chosenTileIdxs.length}/3)
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {pathLevel.tiles.map((val, idx) => {
+                const selected = chosenTileIdxs.includes(idx);
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => {
+                      const next = selected
+                        ? chosenTileIdxs.filter((i) => i !== idx)
+                        : chosenTileIdxs.length < 3
+                          ? [...chosenTileIdxs, idx]
+                          : chosenTileIdxs;
+                      const sum = next.reduce((acc, i) => acc + (pathLevel.tiles[i] ?? 0), 0);
+                      if (next.length === 3 && sum === pathLevel.targetSum) {
+                        setScore((s) => s + 35);
+                        setChosenTileIdxs([]);
+                        setPathLvl((l) => l + 1);
+                      } else {
+                        setChosenTileIdxs(next);
+                      }
+                    }}
+                    className={`min-h-16 rounded-2xl border text-xl font-extrabold cursor-pointer ${
+                      selected
+                        ? "border-pink-400 bg-pink-500/35 text-white"
+                        : "border-indigo-400/30 bg-[#1E2A55] text-slate-100"
+                    }`}
+                  >
+                    🚀 {val}
+                  </button>
+                );
+              })}
+            </div>
+          </GalaxyCard>
+        ) : null}
+
+        {scoreNotice ? (
+          <div className="rounded-xl bg-emerald-500/20 px-4 py-2.5 text-sm font-bold text-emerald-200">
+            {scoreNotice}
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap justify-between gap-2">
+          <GalaxyButton variant="secondary" onClick={() => setActiveGame(null)}>
+            {t("backToIsland")}
+          </GalaxyButton>
+          <GalaxyButton onClick={() => submitScoreMut.mutate()} disabled={submitScoreMut.isPending}>
+            <Trophy className="h-4 w-4 mr-1.5" /> {t("submitScore")}
+          </GalaxyButton>
+        </div>
+      </div>
+    );
+  }
+
+  // Galaxy Island Hub Map (5 Zones)
+  const hub = hubQuery.data;
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-white">{t("title")}</h1>
+          <p className="mt-1 text-sm text-slate-300">{t("subtitle")}</p>
+          <p className="mt-1 text-xs text-cyan-300">{hub?.windowNotice}</p>
+        </div>
+        <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-emerald-400/35">
+          <Clock className="h-6 w-6 text-emerald-300" />
+          <div>
+            <p className="text-xs font-semibold text-slate-300">{t("timerLabel")}</p>
+            <p className="text-2xl font-extrabold text-white planetlogi-tabular">
+              {formatClock(remainingSec)}
+            </p>
+          </div>
+        </GalaxyCard>
+      </div>
+
+      {errorNotice ? (
+        <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+          {errorNotice}
+        </div>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {(hub?.zones ?? []).map((z) => (
+          <GalaxyCard key={z.gameId} className="flex flex-col justify-between space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span
+                  className="rounded-lg px-2.5 py-1 text-xs font-extrabold text-slate-950"
+                  style={{ backgroundColor: z.accentColor }}
+                >
+                  {t(`zones.${z.zone}`)}
+                </span>
+                <span className="text-xs font-bold text-amber-200">
+                  {z.unlockedToday ? t("unlockedToday") : t("entryCost")}
+                </span>
+              </div>
+              <h2 className="text-xl font-extrabold text-white">
+                {z.icon} {z.title}
+              </h2>
+              <p className="text-sm text-slate-300">{z.description}</p>
+              <p className="text-xs font-semibold text-cyan-300">
+                {t("bestScore", { score: z.bestScore })}
+              </p>
+            </div>
+            <GalaxyButton
+              onClick={() => enterMut.mutate(z.gameId)}
+              disabled={enterMut.isPending}
+            >
+              {t("playButton")}
+            </GalaxyButton>
+          </GalaxyCard>
+        ))}
+      </div>
+    </div>
+  );
+}

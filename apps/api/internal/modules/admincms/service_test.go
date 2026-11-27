@@ -1,0 +1,73 @@
+package admincms
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
+	svc := NewService()
+
+	// Missing Indonesian translation MUST be rejected on publish
+	incomplete := svc.SaveQuestion("editor-1", CMSQuestion{
+		Grade:         4,
+		SkillCode:     "g4_area",
+		StemEN:        "Find area of 5 by 6 rectangle.",
+		StemID:        "",
+		CorrectAnswer: "30",
+	})
+	if _, err := svc.PublishQuestion("editor-1", incomplete.ID); err != ErrBilingualRequired {
+		t.Fatalf("expected ErrBilingualRequired for missing ID stem, got %v", err)
+	}
+
+	// Complete bilingual question publishes cleanly and appends audit log
+	incomplete.StemID = "Hitung luas persegi panjang 5 kali 6."
+	svc.SaveQuestion("editor-1", incomplete)
+	pub, err := svc.PublishQuestion("editor-1", incomplete.ID)
+	if err != nil || pub.Status != "PUBLISHED" {
+		t.Fatalf("expected PUBLISHED question, err=%v pub=%+v", err, pub)
+	}
+
+	logs := svc.ListAuditLogs()
+	if len(logs) < 3 || logs[0].Action != "PUBLISH_QUESTION" {
+		t.Fatalf("expected PUBLISH_QUESTION audit log entry, got %+v", logs)
+	}
+}
+
+func TestReleaseCandidateCorpusManifestCompleteness(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "..", "..", "content", "release-candidate", "g1-g6-corpus-manifest.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read RC manifest: %v", err)
+	}
+	var manifest struct {
+		TotalProceduralTemplates int `json:"totalProceduralTemplates"`
+		TotalCuratedProblems     int `json:"totalCuratedProblems"`
+		SpaceAcademyTopics       int `json:"spaceAcademyTopics"`
+		AstroQuizPapers          int `json:"astroQuizPapers"`
+		PlanetStoryArcs          int `json:"planetStoryArcs"`
+		Grades                   []struct {
+			Grade      int      `json:"grade"`
+			SkillCount int      `json:"skillCount"`
+			EmptyCount int      `json:"emptySkillsCount"`
+			Locales    []string `json:"verifiedLocales"`
+		} `json:"grades"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatalf("unmarshal RC manifest: %v", err)
+	}
+	if manifest.TotalProceduralTemplates < 150 || manifest.TotalCuratedProblems < 1500 ||
+		manifest.SpaceAcademyTopics < 30 || manifest.AstroQuizPapers < 36 || manifest.PlanetStoryArcs < 6 {
+		t.Fatalf("RC corpus targets not met: %+v", manifest)
+	}
+	if len(manifest.Grades) != 6 {
+		t.Fatalf("expected 6 grades (G1-G6), got %d", len(manifest.Grades))
+	}
+	for _, g := range manifest.Grades {
+		if g.EmptyCount != 0 || g.SkillCount == 0 || len(g.Locales) != 2 {
+			t.Fatalf("grade %d failed completeness check: %+v", g.Grade, g)
+		}
+	}
+}
