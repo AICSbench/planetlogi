@@ -44,6 +44,13 @@ test("timer expiry preserves the unsaved score for retry", async ({ page }) => {
   await page.route("**/api/v1/brain-galaxy/games/rule-switcher/enter**", (route) => route.fulfill({ json: {
     zone, heartbeat: { usedSec: 1497, remainingSec: 3, isLockedByTimer: false },
   } }));
+  let heartbeats = 0;
+  await page.route("**/api/v1/brain-galaxy/heartbeat", (route) => {
+    heartbeats++;
+    expect(route.request().postDataJSON()).toEqual({ gameId: "rule-switcher", elapsedSec: 0 });
+    if (heartbeats === 1) return route.abort();
+    return route.fulfill({ json: { usedSec: 1500, remainingSec: 0, isLockedByTimer: true } });
+  });
   let submitted: unknown;
   await page.route("**/api/v1/brain-galaxy/games/rule-switcher/score", (route) => {
     submitted = route.request().postDataJSON();
@@ -52,6 +59,12 @@ test("timer expiry preserves the unsaved score for retry", async ({ page }) => {
   await page.goto("/en/brain-galaxy");
   await page.getByRole("button", { name: "Launch Mini-Game" }).click();
   await page.getByRole("button", { name: "YES (Match)" }).click();
+  await expect(page.getByText("25-Minute Healthy Play Complete!")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "couldn't sync your play time" })).toBeVisible();
+  expect(heartbeats).toBe(1);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect.poll(() => heartbeats).toBe(2);
+  await expect(page.getByRole("alert").filter({ hasText: "couldn't sync your play time" })).toHaveCount(0);
   await expect(page.getByText("25-Minute Healthy Play Complete!")).toBeVisible();
   await page.getByRole("button", { name: "Back to Galaxy Island" }).click();
   await expect(page.getByText(/Your score of 15 has not been saved/)).toBeVisible();

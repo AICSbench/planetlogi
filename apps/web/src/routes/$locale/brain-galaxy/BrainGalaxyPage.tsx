@@ -35,6 +35,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [closedDuringGame, setClosedDuringGame] = useState(false);
   const [pendingScore, setPendingScore] = useState<{ gameId: string; score: number } | null>(null);
+  const finalHeartbeatSent = useRef(false);
+  const localTimerExpired = useRef(false);
 
   // Per-game interactive state
   const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
@@ -95,6 +97,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setRemainingSec(res.heartbeat.remainingSec);
       setTimerLocked(res.heartbeat.isLockedByTimer);
       setScore(0);
+      finalHeartbeatSent.current = false;
+      localTimerExpired.current = false;
       setScoreNotice(null);
       setScoreError(false);
       setErrorNotice(null);
@@ -116,6 +120,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       apiClient.sendBrainGalaxyHeartbeat(vars.gameId, vars.elapsedSec),
     onSuccess: (hb) => {
       setErrorNotice(null);
+      if (localTimerExpired.current) return;
       setRemainingSec(hb.remainingSec);
       if (hb.isLockedByTimer) {
         setTimerLocked(true);
@@ -133,6 +138,19 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     },
   });
   const sendHeartbeat = heartbeatMut.mutate;
+
+  // A final best-effort heartbeat records the remaining server-clock time when the
+  // local countdown expires before the next periodic heartbeat. It never unlocks play.
+  const finalHeartbeatMut = useMutation({
+    mutationFn: (gameId: string) => apiClient.sendBrainGalaxyHeartbeat(gameId, 0),
+  });
+  const sendFinalHeartbeat = finalHeartbeatMut.mutate;
+
+  useEffect(() => {
+    if (!activeGame || !timerLocked || remainingSecOverride !== 0 || finalHeartbeatSent.current) return;
+    finalHeartbeatSent.current = true;
+    sendFinalHeartbeat(activeGame.gameId);
+  }, [activeGame, timerLocked, remainingSecOverride, sendFinalHeartbeat]);
 
   const submitScoreMut = useMutation({
     mutationFn: (submission: { gameId: string; score: number; pending: boolean }) =>
@@ -157,6 +175,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setRemainingSec((r) => {
         const cur = r ?? 1500;
         if (cur <= 1) {
+          localTimerExpired.current = true;
           setTimerLocked(true);
           return 0;
         }
@@ -200,6 +219,12 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           <Lock className="mx-auto h-10 w-10 text-amber-300" />
           <h1 className="text-2xl font-extrabold text-white">{t("timerExpiredTitle")}</h1>
           <p className="text-sm text-slate-300">{t("timerExpiredBody")}</p>
+          {finalHeartbeatMut.isError ? (
+            <div role="alert" className="space-y-2 text-sm text-rose-300">
+              <p>{t("finalHeartbeatError")}</p>
+              <GalaxyButton variant="secondary" onClick={() => sendFinalHeartbeat(activeGame.gameId)}>{t("retry")}</GalaxyButton>
+            </div>
+          ) : null}
           <GalaxyButton onClick={() => { setPendingScore({ gameId: activeGame.gameId, score }); setActiveGame(null); }}>{t("backToIsland")}</GalaxyButton>
         </GalaxyCard>
       </div>
