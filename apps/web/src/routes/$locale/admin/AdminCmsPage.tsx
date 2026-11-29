@@ -160,6 +160,25 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               </label>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              {([
+                ["hintEn", "admin.hintEnLabel"],
+                ["hintId", "admin.hintIdLabel"],
+                ["solutionStepEn", "admin.solutionEnLabel"],
+                ["solutionStepId", "admin.solutionIdLabel"],
+              ] as const).map(([field, label]) => (
+                <label key={field} className="text-xs font-bold text-slate-300">
+                  {t(label)}
+                  <textarea
+                    value={draft[field]}
+                    onChange={(e) => setDraft((d) => ({ ...d, [field]: e.target.value }))}
+                    rows={3}
+                    className="mt-1 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 text-sm text-white"
+                  />
+                </label>
+              ))}
+            </div>
+
             <div className="flex flex-wrap gap-2">
               <GalaxyButton variant="secondary" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
                 {t("admin.saveDraftBtn")}
@@ -203,6 +222,9 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
                     {q.status}
                   </span>
+                  <button type="button" className="min-h-11 px-3 font-bold text-cyan-300" onClick={() => { setDraft(q); setStatusMsg(null); }}>
+                    {t("admin.openQuestion")}
+                  </button>
                 </div>
               ))}
             </div>
