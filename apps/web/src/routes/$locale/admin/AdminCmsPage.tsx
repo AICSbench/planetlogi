@@ -8,7 +8,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 
 const initialDraft: CMSQuestion = {
-  code: "g3_cms_orbit_custom",
+  code: "",
   grade: 3,
   skillCode: "g3_fractions_add",
   difficulty: 2,

@@ -420,7 +420,7 @@
 
 ## Section 7 — Handoff & Activity Log
 
-- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated easy findings in issue #22 and newer review still need implementation and verification)*
+- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated easy findings in issue #22 need implementation and verification; difficult integration issues remain open)*
   - **Depends On**: `P4-BE-01`, `P4-FE-01`
   - **Spec**: `docs/02-features-student-portal.md`, `docs/05-gamification-social-and-safety.md`
   - **Scope**: Brain Galaxy, teacher and CMS PR review fixes and corresponding tests.
@@ -429,6 +429,7 @@
   - **Further partial handoff**: CMS editor can open a saved question and edit bilingual hints and solutions. Web typecheck, lint, tests, build, i18n parity and Chromium mock rendering passed. Other easy findings remain open; this does not establish persistence or semantic validation.
   - **CMS follow-up**: Generated IDs skip existing explicit IDs; editor controls are disabled while saving or publishing to prevent local edits and overlapping actions. Focused CMS race tests and vet, web checks and i18n parity passed; Chromium mock checked disabled controls during a pending save. Cross-client concurrency and persistence remain open.
   - **Further follow-up**: Recheck closed game hub for reopening; protect date/range hyphens and partial decimal fractions in TTS; add CMS new draft and error states, teacher demo disclosure and error states. Go race/vet/build and pnpm checks passed; browser used mock data for game/CMS, no database or real E2E. More easy items remain: teacher skill mapping, CSV row issues, localization, game day reset and tests; difficult durable/integration work remains in #18–#21.
+  - **Latest follow-up**: Preserved unsaved score on closure for retry, refreshed local-date timer overrides, showed localized CSV row issues and teacher labels, localized decimal/color indicators, and addressed four new review comments. Go CMS race/vet and web/i18n checks passed; browser mock tested score submission, daily reset, initial closed reopening and errors. Score retry is not guaranteed across midnight; PostgreSQL/seed and real E2E remain unverified. Skill mapping tracked as P1 bug in #20.
 
 - [x] **PR6-BUDDY-ACCESSIBLE-NAME** — Localize the Astro Buddy fallback accessible name. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:27Z)*
   - **Depends On**: `P3-BE-03`, `P0-03`

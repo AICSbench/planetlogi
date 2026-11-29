@@ -66,6 +66,16 @@ func TestGeneratedQuestionIDDoesNotOverwriteExplicitID(t *testing.T) {
 	}
 }
 
+func TestNewQuestionsReceiveDistinctGeneratedCodes(t *testing.T) {
+	svc := NewService()
+	svc.SaveQuestion("editor", CMSQuestion{ID: "custom", Code: "g3_cms_cms-q-13", Grade: 3})
+	first := svc.SaveQuestion("editor", CMSQuestion{Grade: 3})
+	second := svc.SaveQuestion("editor", CMSQuestion{Grade: 3})
+	if first.Code == "" || second.Code == "" || first.Code == second.Code || first.Code == "g3_cms_cms-q-13" {
+		t.Fatalf("generated codes must distinguish questions: %q, %q", first.Code, second.Code)
+	}
+}
+
 func TestPublishRequiresNumericAnswer(t *testing.T) {
 	for _, tc := range []struct {
 		answer string

@@ -15,11 +15,12 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const [selectedClassId, setSelectedClassId] = useState<string>("cls-3a");
   const [csvText, setCsvText] = useState("display_name,grade\nAlya Putri,3\nRizky Pratama,3");
   const [csvReportMsg, setCsvReportMsg] = useState<string | null>(null);
+  const [csvIssues, setCsvIssues] = useState<Array<{ row: number; reason: string }>>([]);
   const [bulkTitle, setBulkTitle] = useState("Weekly Fractions & Word Problems Revision");
   const [bulkDue, setBulkDue] = useState("2026-12-05");
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<"import" | "bulk" | "rollover" | null>(null);
 
   const classesQuery = useQuery({
     queryKey: ["teacher-classes", locale],
@@ -38,15 +39,16 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   const importMut = useMutation({
     mutationFn: () => apiClient.importTeacherCSV(classId, csvText),
-    onMutate: () => { setActionError(null); setCsvReportMsg(null); },
+    onMutate: () => { setActionError(null); setCsvReportMsg(null); setCsvIssues([]); },
     onSuccess: (rep) => {
       setCsvReportMsg(
         t("teacher.csvResult", { imported: rep.importedCount, skipped: rep.skippedCount })
       );
+      setCsvIssues(rep.issues);
       void qc.invalidateQueries({ queryKey: ["teacher-classes"] });
       void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
     },
-    onError: () => setActionError(t("teacher.actionError")),
+    onError: () => setActionError("import"),
   });
 
   const bulkMut = useMutation({
@@ -62,7 +64,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
       setBulkMsg(t("teacher.bulkCreated", { count: rec.assignedCount }));
       void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
     },
-    onError: () => setActionError(t("teacher.actionError")),
+    onError: () => setActionError("bulk"),
   });
 
   const rolloverMut = useMutation({
@@ -79,7 +81,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
       void qc.invalidateQueries({ queryKey: ["teacher-classes"] });
       void qc.invalidateQueries({ queryKey: ["teacher-heatmap"] });
     },
-    onError: () => setActionError(t("teacher.actionError")),
+    onError: () => setActionError("rollover"),
   });
 
   return (
@@ -93,12 +95,13 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
           <select
             aria-label={t("teacher.classSwitcher")}
             value={classId}
-            onChange={(e) => setSelectedClassId(e.target.value)}
+            disabled={importMut.isPending || bulkMut.isPending}
+            onChange={(e) => { setSelectedClassId(e.target.value); setCsvReportMsg(null); setCsvIssues([]); setBulkMsg(null); setActionError(null); }}
             className="min-h-11 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3.5 text-sm font-bold text-white"
           >
             {classes.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} (G{c.grade} • {c.students.length} students)
+                {c.name} ({t("teacher.grade", { grade: c.grade })} • {t("teacher.studentCount", { count: c.students.length })})
               </option>
             ))}
           </select>
@@ -114,7 +117,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
       <p className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" role="note">{t("teacher.demoNotice")}</p>
       {actionError || classesQuery.isError || (tab === "heatmap" && heatmapQuery.isError) ? (
-        <p role="alert" className="text-sm text-rose-300">{actionError ?? t("teacher.queryError")}</p>
+        <p role="alert" className="text-sm text-rose-300">{actionError ? t("teacher.actionError") : t("teacher.queryError")}</p>
       ) : null}
 
       {rolloverMsg ? (
@@ -166,7 +169,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                 {(activeClass?.students ?? []).map((st) => (
                   <tr key={st.studentId}>
                     <td className="py-2.5 pr-3 font-bold text-white">
-                      {st.displayName} {st.alumni ? "(Alumni)" : `(G${st.grade})`}
+                      {st.displayName} ({st.alumni ? t("teacher.alumni") : t("teacher.grade", { grade: st.grade })})
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-xs text-cyan-200">{st.username}</td>
                     <td className="py-2.5 pr-3 text-amber-300 planetlogi-tabular">{st.starPoints} SP</td>
@@ -186,7 +189,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
             <p className="text-xs text-slate-300">{t("teacher.csvHint")}</p>
             <textarea
               value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
+              onChange={(e) => { setCsvText(e.target.value); setActionError((current) => current === "import" ? null : current); }}
               rows={5}
               className="w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 font-mono text-xs text-white"
             />
@@ -194,6 +197,15 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               {t("teacher.csvImportBtn")}
             </GalaxyButton>
             {csvReportMsg ? <p className="text-xs font-bold text-emerald-300">{csvReportMsg}</p> : null}
+            {csvIssues.length ? (
+              <ul className="space-y-1 text-xs text-amber-200" aria-label={t("teacher.csvIssues")}>
+                {csvIssues.map((issue, index) => (
+                  <li key={`${issue.row}-${index}`}>
+                    {t("teacher.csvIssue", { row: issue.row, reason: issue.reason === "display name must be at least 2 characters" ? t("teacher.csvNameError") : issue.reason === "grade must be an integer between 1 and 6" ? t("teacher.csvGradeError") : t("teacher.csvUnknownError") })}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </GalaxyCard>
         </div>
       ) : null}
@@ -203,7 +215,10 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
           {(heatmapQuery.data?.cells ?? []).map((cell) => (
             <GalaxyCard key={cell.skillCode} className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="font-bold text-white">{cell.skillName}</h3>
+                <h3 className="font-bold text-white">{(() => {
+                  const key = cell.skillCode.replace(/^g[1-6]_/, "");
+                  return ["number_ops", "fractions", "geometry", "word_hots"].includes(key) ? t(`teacher.skills.${key}`) : cell.skillName;
+                })()}</h3>
                 <span
                   className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
                     cell.avgMasteryPct >= 75
@@ -238,7 +253,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               <input
                 type="text"
                 value={bulkTitle}
-                onChange={(e) => setBulkTitle(e.target.value)}
+                onChange={(e) => { setBulkTitle(e.target.value); setActionError((current) => current === "bulk" ? null : current); }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
@@ -247,7 +262,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               <input
                 type="date"
                 value={bulkDue}
-                onChange={(e) => setBulkDue(e.target.value)}
+                onChange={(e) => { setBulkDue(e.target.value); setActionError((current) => current === "bulk" ? null : current); }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
@@ -270,7 +285,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                 key={st.studentId}
                 className="rounded-xl border border-dashed border-indigo-400/40 bg-[#131B3A] p-4 text-sm print:border-black print:bg-white print:text-black"
               >
-                <p className="font-extrabold">🚀 PlanetLogi Student Login Slip</p>
+                <p className="font-extrabold">🚀 {t("teacher.slipTitle")}</p>
                 <p className="mt-1 font-bold">{st.displayName}</p>
                 <p className="text-xs">
                   {t("teacher.usernameCol")}: <strong>{st.username}</strong>

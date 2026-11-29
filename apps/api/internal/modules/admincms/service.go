@@ -182,7 +182,21 @@ func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
 		s.qOrder = append([]string{q.ID}, s.qOrder...)
 	}
 	if q.Code == "" {
-		q.Code = fmt.Sprintf("g%d_cms_%s", q.Grade, q.ID)
+		base := fmt.Sprintf("g%d_cms_%s", q.Grade, q.ID)
+		q.Code = base
+		for suffix := 2; ; suffix++ {
+			used := false
+			for id, existing := range s.questions {
+				if id != q.ID && existing.Code == q.Code {
+					used = true
+					break
+				}
+			}
+			if !used {
+				break
+			}
+			q.Code = fmt.Sprintf("%s-%d", base, suffix)
+		}
 	}
 	q.UpdatedAt = time.Now().UTC()
 	cp := q

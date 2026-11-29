@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clock, Lock, Trophy } from "lucide-react";
@@ -31,8 +31,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [timerLockedOverride, setTimerLocked] = useState<boolean | null>(null);
   const [score, setScore] = useState(0);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
+  const [scoreError, setScoreError] = useState(false);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [closedDuringGame, setClosedDuringGame] = useState(false);
+  const [pendingScore, setPendingScore] = useState<{ gameId: string; score: number } | null>(null);
 
   // Per-game interactive state
   const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
@@ -49,20 +51,31 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getBrainGalaxyHub(locale),
   });
   const refetchHub = hubQuery.refetch;
+  const lastHubDate = useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    if (!closedDuringGame) return;
+    if (!lastHubDate.current && hubQuery.data?.localDate) lastHubDate.current = hubQuery.data.localDate;
+  }, [hubQuery.data?.localDate]);
+
+  useEffect(() => {
     let cancelled = false;
     const check = async () => {
       const result = await refetchHub();
-      if (!cancelled && result.isSuccess && result.data?.isOpen) {
-        setRemainingSec(result.data.remainingSec);
-        setTimerLocked(result.data.isLockedByTimer);
-        setClosedDuringGame(false);
-        setErrorNotice(null);
+      if (!cancelled && result.isSuccess && result.data) {
+        if (lastHubDate.current && lastHubDate.current !== result.data.localDate) {
+          setRemainingSec(null);
+          setTimerLocked(null);
+        }
+        lastHubDate.current = result.data.localDate;
+        if (closedDuringGame && result.data.isOpen) {
+          setRemainingSec(result.data.remainingSec);
+          setTimerLocked(result.data.isLockedByTimer);
+          setClosedDuringGame(false);
+          setErrorNotice(null);
+        }
       }
     };
-    void check();
+    if (closedDuringGame) void check();
     const interval = window.setInterval(() => void check(), 60_000);
     return () => {
       cancelled = true;
@@ -83,6 +96,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setTimerLocked(res.heartbeat.isLockedByTimer);
       setScore(0);
       setScoreNotice(null);
+      setScoreError(false);
       setErrorNotice(null);
       setDeck(createMemoryDeck(Date.now() % 100));
       setFlippedIds([]);
@@ -109,6 +123,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     },
     onError: (err: Error) => {
       if (err instanceof ApiError && err.status === 403 && err.detail === "brain galaxy is outside operating hours") {
+        if (activeGame) setPendingScore({ gameId: activeGame.gameId, score });
         setActiveGame(null);
         setClosedDuringGame(true);
         setErrorNotice(t("closedDuringGame"));
@@ -120,9 +135,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const sendHeartbeat = heartbeatMut.mutate;
 
   const submitScoreMut = useMutation({
-    mutationFn: () => apiClient.submitBrainGalaxyScore(activeGame!.gameId, score),
-    onMutate: () => { setScoreNotice(null); setErrorNotice(null); },
-    onSuccess: (res) => {
+    mutationFn: (submission: { gameId: string; score: number; pending: boolean }) =>
+      apiClient.submitBrainGalaxyScore(submission.gameId, submission.score),
+    onMutate: () => { setScoreNotice(null); setScoreError(false); },
+    onSuccess: (res, submission) => {
+      if (submission.pending) setPendingScore(null);
       setScoreNotice(
         res.isNewRecord
           ? t("newRecord", { best: res.bestScore })
@@ -130,7 +147,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       );
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
-    onError: () => setErrorNotice(t("scoreError")),
+    onError: () => setScoreError(true),
   });
 
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
@@ -204,6 +221,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             {errorNotice}
           </div>
         ) : null}
+        {scoreError ? <div role="alert" className="text-sm font-bold text-rose-300">{t("scoreError")}</div> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
@@ -243,7 +261,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                           : "border-indigo-400/30 bg-[#1E2A55] text-indigo-300 hover:bg-[#2A3A73]"
                     }`}
                   >
-                    {open ? card.label : "★"}
+                    {open ? (locale === "id" ? card.label.replace(/(\d)\.(\d)/g, "$1,$2") : card.label) : "★"}
                   </button>
                 );
               })}
@@ -267,6 +285,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                 {flexRound.number}
               </div>
             </div>
+            <p className="text-sm font-bold text-white">{t(`meteorColor.${flexRound.color}`)}</p>
             <div className="flex justify-center gap-3">
               <GalaxyButton
                 onClick={() => {
@@ -422,7 +441,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           <GalaxyButton variant="secondary" onClick={() => setActiveGame(null)}>
             {t("backToIsland")}
           </GalaxyButton>
-          <GalaxyButton onClick={() => submitScoreMut.mutate()} disabled={submitScoreMut.isPending}>
+          <GalaxyButton onClick={() => submitScoreMut.mutate({ gameId: activeGame.gameId, score, pending: false })} disabled={submitScoreMut.isPending}>
             <Trophy className="h-4 w-4 mr-1.5" /> {t("submitScore")}
           </GalaxyButton>
         </div>
@@ -462,6 +481,17 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
       {timerLocked ? <p className="text-sm font-bold text-amber-200">{t("timerExpiredTitle")}</p> : null}
+      {scoreError ? <p role="alert" className="text-sm font-bold text-rose-300">{t("scoreError")}</p> : null}
+      {scoreNotice ? <p className="text-sm font-bold text-emerald-300">{scoreNotice}</p> : null}
+      {pendingScore ? (
+        <GalaxyCard className="space-y-3">
+          <p className="text-sm text-white">{t("pendingScore", { score: pendingScore.score })}</p>
+          <div className="flex flex-wrap gap-2">
+            <GalaxyButton disabled={submitScoreMut.isPending} onClick={() => submitScoreMut.mutate({ ...pendingScore, pending: true })}>{t("submitScore")}</GalaxyButton>
+            <GalaxyButton variant="secondary" disabled={submitScoreMut.isPending} onClick={() => { if (window.confirm(t("discardScoreConfirm"))) { setPendingScore(null); setScoreError(false); } }}>{t("discardScore")}</GalaxyButton>
+          </div>
+        </GalaxyCard>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(hub?.zones ?? []).map((z) => (
@@ -488,7 +518,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             </div>
             <GalaxyButton
               onClick={() => enterMut.mutate(z.gameId)}
-              disabled={enterMut.isPending || closedDuringGame || timerLocked || hub?.isOpen === false}
+              disabled={enterMut.isPending || closedDuringGame || timerLocked || Boolean(pendingScore) || hub?.isOpen === false}
             >
               {t("playButton")}
             </GalaxyButton>
