@@ -75,6 +75,9 @@ func Load() Config {
 
 // ValidateForServer rejects insecure default or identical JWT secrets when running in production.
 func (c Config) ValidateForServer() error {
+	if c.BillingEnabled {
+		return errors.New("BILLING_ENABLED must remain false until payment integration is ready")
+	}
 	if strings.EqualFold(c.CookieSameSite, "none") && !c.CookieSecure {
 		return errors.New("COOKIE_SAME_SITE=none requires COOKIE_SECURE=true")
 	}

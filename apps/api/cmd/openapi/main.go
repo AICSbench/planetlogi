@@ -12,6 +12,7 @@ import (
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/assignments"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/astroquiz"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/dailyorbit"
@@ -50,6 +51,7 @@ func main() {
 	schoolSvc := school.NewService()
 	cmsSvc := admincms.NewService()
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
+	billingSvc := billing.NewService(cfg.BillingEnabled)
 
 	app := server.New(server.Dependencies{
 		Config: cfg,
@@ -73,6 +75,7 @@ func main() {
 			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
 			admincms.NewHandler(cmsSvc, authSvc).RegisterRoutes,
 			tts.NewHandler(ttsSvc).RegisterRoutes,
+			billing.NewHandler(billingSvc, authSvc).RegisterRoutes,
 		},
 	})
 

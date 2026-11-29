@@ -356,7 +356,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     { label: t("nav.editAvatar"), slug: "astro-buddy" },
                     { label: t("nav.editProfile"), slug: "profile-settings" },
                     { label: t("nav.settings"), slug: "profile-settings" },
-                    { label: t("nav.mySubscription"), slug: "profile-settings" },
+                    { label: t("nav.mySubscription"), slug: "profile-settings/subscription" },
                     { label: t("nav.help"), slug: "help" },
                   ].map((item) => (
                     <Link

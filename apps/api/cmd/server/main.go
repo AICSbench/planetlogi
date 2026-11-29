@@ -19,6 +19,7 @@ import (
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/assignments"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/astroquiz"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/billing"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/dailyorbit"
@@ -47,7 +48,7 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg := config.Load()
 	if err := cfg.ValidateForServer(); err != nil {
-		logger.Error("invalid production server configuration", "error", err)
+		logger.Error("invalid server configuration", "error", err)
 		os.Exit(1)
 	}
 
@@ -90,6 +91,7 @@ func main() {
 	schoolSvc := school.NewService()
 	cmsSvc := admincms.NewService()
 	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
+	billingSvc := billing.NewService(cfg.BillingEnabled)
 
 	app := server.New(server.Dependencies{
 		Config:     cfg,
@@ -115,6 +117,7 @@ func main() {
 			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
 			admincms.NewHandler(cmsSvc, authSvc).RegisterRoutes,
 			tts.NewHandler(ttsSvc).RegisterRoutes,
+			billing.NewHandler(billingSvc, authSvc).RegisterRoutes,
 		},
 	})
 

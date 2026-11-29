@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/cors"
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
+	"github.com/AICSbench/planetlogi/apps/api/internal/platform/observability"
 )
 
 // ReadinessChecker checks external dependencies (PostgreSQL & Redis) for GET /readyz.
@@ -44,19 +45,25 @@ type App struct {
 func New(deps Dependencies) *App {
 	r := chi.NewRouter()
 
+	metrics := observability.NewMetrics()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
 	r.Use(requestTimeoutMiddleware(30 * time.Second))
+	r.Use(securityHeadersMiddleware)
+	r.Use(metrics.Middleware)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   deps.Config.AllowedOrigins,
 		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID"},
+		AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token", "X-Request-ID", "X-Role"},
 		ExposedHeaders:   []string{"X-Request-ID"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
 	r.Use(csrfOriginMiddleware(deps.Config.AllowedOrigins))
+
+	// Prometheus Observability Metrics Endpoint (P5-INFRA-01)
+	r.Get("/metrics", metrics.ServePrometheus)
 
 	// HA Load Balancer Liveness Probe — always 200 while process is alive.
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -159,6 +166,17 @@ func csrfOriginMiddleware(allowedOrigins []string) func(http.Handler) http.Handl
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func securityHeadersMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "DENY")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'")
+		w.Header().Set("Permissions-Policy", "camera=(), geolocation=(), microphone=()")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
