@@ -190,7 +190,8 @@ func maskName(name string) string {
 		return parts[0] + " P."
 	}
 	last := parts[len(parts)-1]
-	return parts[0] + " " + strings.ToUpper(last[:1]) + "."
+	initial := []rune(last)[0]
+	return parts[0] + " " + strings.ToUpper(string(initial)) + "."
 }
 
 // ImportCSV parses CSV lines ("display_name,grade" or with header) and generates login credentials cleanly for 500+ rows.

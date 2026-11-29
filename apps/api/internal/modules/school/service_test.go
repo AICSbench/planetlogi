@@ -24,8 +24,8 @@ func TestTeacherRBACAnd500StudentCSVImport(t *testing.T) {
 	for i := 1; i <= 500; i++ {
 		sb.WriteString(fmt.Sprintf("Student%d Space,3\n", i))
 	}
-	sb.WriteString("X,3\n")       // invalid short name
-	sb.WriteString("TooOld,9\n")  // invalid grade (>6)
+	sb.WriteString("X,3\n")      // invalid short name
+	sb.WriteString("TooOld,9\n") // invalid grade (>6)
 
 	rep, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", sb.String())
 	if err != nil {
@@ -44,6 +44,23 @@ func TestImportCSVReportsPhysicalStartLines(t *testing.T) {
 	}
 	if report.ImportedCount != 1 || len(report.Issues) != 2 || report.Issues[0].Row != 6 || report.Issues[1].Row != 7 {
 		t.Fatalf("unexpected physical line numbers: %+v", report)
+	}
+}
+
+func TestImportCSVPreservesUnicodeInitials(t *testing.T) {
+	svc := NewService()
+	report, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", "display_name,grade\nAlya élan,3\nBudi 李,3\nCitra putri,3\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"Alya É.", "Budi 李.", "Citra P."}
+	if len(report.CreatedPilots) != len(want) {
+		t.Fatalf("expected %d pilots, got %d", len(want), len(report.CreatedPilots))
+	}
+	for i, expected := range want {
+		if got := report.CreatedPilots[i].MaskedName; got != expected {
+			t.Errorf("pilot %d masked name = %q, want %q", i, got, expected)
+		}
 	}
 }
 

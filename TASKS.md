@@ -422,6 +422,10 @@
 
 > Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
 
+- [!] **PR17-UNICODE-MASK** `[BE]` Preserve Unicode initials when masking imported student names *(Owner: agent-pr17-fix | Blocked: golangci-lint unavailable in orb; CI verification pending)*
+  - **Scope**: School CSV import name masking and regression test.
+  - **Handoff**: Masking uses the first Unicode code point rather than the first byte; CSV import regression covers accented Latin, CJK and ASCII initials. Go race tests, vet, build, gofmt and i18n parity passed; PostgreSQL integration not verified.
+
 - [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: durable timer reconciliation and remaining integration issues require further design and verification)*
   - **Depends On**: `P4-BE-01`, `P4-FE-01`
   - **Spec**: `docs/02-features-student-portal.md`, `docs/05-gamification-social-and-safety.md`
