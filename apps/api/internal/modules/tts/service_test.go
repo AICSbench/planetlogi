@@ -53,6 +53,13 @@ func TestVerbalizeUnspacedOperators(t *testing.T) {
 		{"3−1=2", "id", "3 dikurangi 1 sama dengan 2"},
 		{"1/2+1/4", "en", "one half plus one quarter"},
 		{"child-friendly", "en", "child-friendly"},
+		{"Grades 1-6 on 2026-11-29", "en", "Grades 1-6 on 2026-11-29"},
+		{"Kelas 1-6 pada 2026-11-29", "id", "Kelas 1-6 pada 2026-11-29"},
+		{"3 - 1 = 2", "en", "3 minus 1 equals 2"},
+		{"3 − 1 = 2", "id", "3 dikurangi 1 sama dengan 2"},
+		{"3-1", "en", "3-1"},
+		{"1/2.5", "en", "1/2 point 5"},
+		{"1,5/2", "id", "1 koma 5/2"},
 	} {
 		if got := VerbalizeMath(tc.input, tc.locale); got != tc.want {
 			t.Errorf("%q (%s): got %q, want %q", tc.input, tc.locale, got, tc.want)

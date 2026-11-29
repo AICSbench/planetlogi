@@ -48,6 +48,27 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     queryKey: ["brain-galaxy-hub", locale],
     queryFn: () => apiClient.getBrainGalaxyHub(locale),
   });
+  const refetchHub = hubQuery.refetch;
+
+  useEffect(() => {
+    if (!closedDuringGame) return;
+    let cancelled = false;
+    const check = async () => {
+      const result = await refetchHub();
+      if (!cancelled && result.isSuccess && result.data?.isOpen) {
+        setRemainingSec(result.data.remainingSec);
+        setTimerLocked(result.data.isLockedByTimer);
+        setClosedDuringGame(false);
+        setErrorNotice(null);
+      }
+    };
+    void check();
+    const interval = window.setInterval(() => void check(), 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [closedDuringGame, refetchHub]);
 
   const remainingSec = remainingSecOverride ?? hubQuery.data?.remainingSec ?? 1500;
   const timerLocked = timerLockedOverride ?? hubQuery.data?.isLockedByTimer ?? false;
@@ -73,7 +94,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       setChosenTileIdxs([]);
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
-    onError: (err: Error) => setErrorNotice(err.message),
+    onError: () => setErrorNotice(t("entryError")),
   });
 
   const heartbeatMut = useMutation({
@@ -91,7 +112,6 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         setActiveGame(null);
         setClosedDuringGame(true);
         setErrorNotice(t("closedDuringGame"));
-        void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
       } else {
         setErrorNotice(t("heartbeatError"));
       }
@@ -101,6 +121,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
   const submitScoreMut = useMutation({
     mutationFn: () => apiClient.submitBrainGalaxyScore(activeGame!.gameId, score),
+    onMutate: () => { setScoreNotice(null); setErrorNotice(null); },
     onSuccess: (res) => {
       setScoreNotice(
         res.isNewRecord
@@ -109,6 +130,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       );
       void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
     },
+    onError: () => setErrorNotice(t("scoreError")),
   });
 
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
@@ -154,16 +176,14 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   }
 
   // Active 25-min Healthy Pause Screen
-  if (timerLocked) {
+  if (timerLocked && activeGame) {
     return (
       <div className="mx-auto max-w-xl">
         <GalaxyCard className="py-10 text-center space-y-4 border-amber-400/40">
           <Lock className="mx-auto h-10 w-10 text-amber-300" />
           <h1 className="text-2xl font-extrabold text-white">{t("timerExpiredTitle")}</h1>
           <p className="text-sm text-slate-300">{t("timerExpiredBody")}</p>
-          {activeGame ? (
-            <GalaxyButton onClick={() => setActiveGame(null)}>{t("backToIsland")}</GalaxyButton>
-          ) : null}
+          <GalaxyButton onClick={() => setActiveGame(null)}>{t("backToIsland")}</GalaxyButton>
         </GalaxyCard>
       </div>
     );
@@ -436,6 +456,12 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           {errorNotice}
         </div>
       ) : null}
+      {hubQuery.isError ? (
+        <div role="alert" className="text-sm text-rose-300">
+          {t("hubError")} <button type="button" className="underline" onClick={() => void hubQuery.refetch()}>{t("retry")}</button>
+        </div>
+      ) : null}
+      {timerLocked ? <p className="text-sm font-bold text-amber-200">{t("timerExpiredTitle")}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(hub?.zones ?? []).map((z) => (
@@ -462,7 +488,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             </div>
             <GalaxyButton
               onClick={() => enterMut.mutate(z.gameId)}
-              disabled={enterMut.isPending || closedDuringGame || hub?.isOpen === false}
+              disabled={enterMut.isPending || closedDuringGame || timerLocked || hub?.isOpen === false}
             >
               {t("playButton")}
             </GalaxyButton>

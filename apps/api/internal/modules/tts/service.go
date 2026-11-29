@@ -56,8 +56,27 @@ func NewService(cdnBaseURL string) *Service {
 var (
 	fractionRe = regexp.MustCompile(`\b(\d+)\s*/\s*(\d+)\b`)
 	decimalRe  = regexp.MustCompile(`\b(\d+)[.,](\d+)\b`)
-	operatorRe = regexp.MustCompile(`(\d)\s*([+\-−×*÷=])\s*(\d)`)
+	operatorRe = regexp.MustCompile(`(\d)(\s*[+−×*÷=]\s*|\s+-\s+)(\d)`)
 )
+
+func replaceFractions(text string, replace func(string) string) string {
+	var out strings.Builder
+	last := 0
+	for _, match := range fractionRe.FindAllStringIndex(text, -1) {
+		start, end := match[0], match[1]
+		out.WriteString(text[last:start])
+		decimalBefore := start >= 2 && (text[start-1] == '.' || text[start-1] == ',') && text[start-2] >= '0' && text[start-2] <= '9'
+		decimalAfter := end+1 < len(text) && (text[end] == '.' || text[end] == ',') && text[end+1] >= '0' && text[end+1] <= '9'
+		if decimalBefore || decimalAfter {
+			out.WriteString(text[start:end])
+		} else {
+			out.WriteString(replace(text[start:end]))
+		}
+		last = end
+	}
+	out.WriteString(text[last:])
+	return out.String()
+}
 
 // VerbalizeMath converts elementary math expressions (fractions, operators, decimals) into natural EN or ID speech.
 func VerbalizeMath(text, locale string) string {
@@ -66,16 +85,17 @@ func VerbalizeMath(text, locale string) string {
 	if locale == "id" {
 		words = map[string]string{"+": "ditambah", "-": "dikurangi", "−": "dikurangi", "×": "dikali", "*": "dikali", "÷": "dibagi", "=": "sama dengan"}
 	}
-	// Consume one operator at a time so adjacent expressions such as 3+4=7
-	// are both verbalized, without replacing hyphens in ordinary words.
+	// ASCII hyphens without surrounding spaces are ambiguous with dates and ranges;
+	// preserve them. Use a spaced hyphen or the minus sign for subtraction.
+	// Consume adjacent operators separately, for example 3+4=7.
 	for operatorRe.MatchString(out) {
 		out = operatorRe.ReplaceAllStringFunc(out, func(match string) string {
 			parts := operatorRe.FindStringSubmatch(match)
-			return parts[1] + " " + words[parts[2]] + " " + parts[3]
+			return parts[1] + " " + words[strings.TrimSpace(parts[2])] + " " + parts[3]
 		})
 	}
 	if locale == "id" {
-		out = fractionRe.ReplaceAllStringFunc(out, func(m string) string {
+		out = replaceFractions(out, func(m string) string {
 			parts := fractionRe.FindStringSubmatch(m)
 			return fmt.Sprintf("%s per %s", parts[1], parts[2])
 		})
@@ -93,7 +113,7 @@ func VerbalizeMath(text, locale string) string {
 	}
 
 	// English natural verbalizer
-	out = fractionRe.ReplaceAllStringFunc(out, func(m string) string {
+	out = replaceFractions(out, func(m string) string {
 		parts := fractionRe.FindStringSubmatch(m)
 		num, den := parts[1], parts[2]
 		if num == "1" && den == "2" {

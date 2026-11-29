@@ -4,11 +4,12 @@ import { useTranslation } from "react-i18next";
 import { ClipboardList, Flame, Printer, Upload, Users } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAuthStore } from "../../../store/authStore";
 
 export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
   const qc = useQueryClient();
+  const role = useAuthStore((s) => s.user?.role);
 
   const [tab, setTab] = useState<"roster" | "heatmap" | "assignments" | "slips">("roster");
   const [selectedClassId, setSelectedClassId] = useState<string>("cls-3a");
@@ -18,6 +19,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const [bulkDue, setBulkDue] = useState("2026-12-05");
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const classesQuery = useQuery({
     queryKey: ["teacher-classes", locale],
@@ -36,15 +38,19 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
 
   const importMut = useMutation({
     mutationFn: () => apiClient.importTeacherCSV(classId, csvText),
+    onMutate: () => { setActionError(null); setCsvReportMsg(null); },
     onSuccess: (rep) => {
       setCsvReportMsg(
         t("teacher.csvResult", { imported: rep.importedCount, skipped: rep.skippedCount })
       );
       void qc.invalidateQueries({ queryKey: ["teacher-classes"] });
+      void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
     },
+    onError: () => setActionError(t("teacher.actionError")),
   });
 
   const bulkMut = useMutation({
+    onMutate: () => { setActionError(null); setBulkMsg(null); },
     mutationFn: () =>
       apiClient.createTeacherBulkAssignment(classId, {
         title: bulkTitle,
@@ -56,10 +62,12 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
       setBulkMsg(t("teacher.bulkCreated", { count: rec.assignedCount }));
       void qc.invalidateQueries({ queryKey: ["teacher-heatmap", classId] });
     },
+    onError: () => setActionError(t("teacher.actionError")),
   });
 
   const rolloverMut = useMutation({
     mutationFn: () => apiClient.runAnnualRollover(2027),
+    onMutate: () => { setActionError(null); setRolloverMsg(null); },
     onSuccess: (res) => {
       setRolloverMsg(
         t("teacher.rolloverDone", {
@@ -69,7 +77,9 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
         })
       );
       void qc.invalidateQueries({ queryKey: ["teacher-classes"] });
+      void qc.invalidateQueries({ queryKey: ["teacher-heatmap"] });
     },
+    onError: () => setActionError(t("teacher.actionError")),
   });
 
   return (
@@ -92,15 +102,20 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               </option>
             ))}
           </select>
-          <GalaxyButton
+          {role === "ADMIN" ? <GalaxyButton
             variant="secondary"
             onClick={() => rolloverMut.mutate()}
             disabled={rolloverMut.isPending}
           >
             {t("teacher.rolloverBtn")}
-          </GalaxyButton>
+          </GalaxyButton> : null}
         </div>
       </div>
+
+      <p className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100" role="note">{t("teacher.demoNotice")}</p>
+      {actionError || classesQuery.isError || (tab === "heatmap" && heatmapQuery.isError) ? (
+        <p role="alert" className="text-sm text-rose-300">{actionError ?? t("teacher.queryError")}</p>
+      ) : null}
 
       {rolloverMsg ? (
         <div className="rounded-xl bg-emerald-500/20 px-4 py-2.5 text-sm font-bold text-emerald-200">
@@ -175,7 +190,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               rows={5}
               className="w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 font-mono text-xs text-white"
             />
-            <GalaxyButton onClick={() => importMut.mutate()} disabled={importMut.isPending}>
+            <GalaxyButton onClick={() => importMut.mutate()} disabled={importMut.isPending || !activeClass}>
               {t("teacher.csvImportBtn")}
             </GalaxyButton>
             {csvReportMsg ? <p className="text-xs font-bold text-emerald-300">{csvReportMsg}</p> : null}
@@ -236,7 +251,7 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
-            <GalaxyButton onClick={() => bulkMut.mutate()} disabled={bulkMut.isPending}>
+            <GalaxyButton onClick={() => bulkMut.mutate()} disabled={bulkMut.isPending || !activeClass}>
               {t("teacher.bulkCreateBtn")}
             </GalaxyButton>
             {bulkMsg ? <p className="text-sm font-bold text-emerald-300">{bulkMsg}</p> : null}

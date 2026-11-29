@@ -7,24 +7,26 @@ import type { CMSQuestion } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient } from "../../../store/authStore";
 
+const initialDraft: CMSQuestion = {
+  code: "g3_cms_orbit_custom",
+  grade: 3,
+  skillCode: "g3_fractions_add",
+  difficulty: 2,
+  stemEn: "Captain Raka collects 2/5 kg of moon crystals and 1/5 kg more. How much in total?",
+  stemId: "Kapten Raka mengumpulkan 2/5 kg kristal bulan lalu tambah 1/5 kg lagi. Berapa totalnya?",
+  hintEn: "Add the numerators with denominator 5.",
+  hintId: "Jumlahkan pembilang dengan penyebut 5.",
+  correctAnswer: "3/5",
+  solutionStepEn: "2/5 + 1/5 = 3/5 kg",
+  solutionStepId: "2/5 + 1/5 = 3/5 kg",
+};
+
 export function AdminCmsPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("teacher-admin");
   const qc = useQueryClient();
 
   const [tab, setTab] = useState<"editor" | "generator" | "feedback" | "audit">("editor");
-  const [draft, setDraft] = useState<CMSQuestion>({
-    code: "g3_cms_orbit_custom",
-    grade: 3,
-    skillCode: "g3_fractions_add",
-    difficulty: 2,
-    stemEn: "Captain Raka collects 2/5 kg of moon crystals and 1/5 kg more. How much in total?",
-    stemId: "Kapten Raka mengumpulkan 2/5 kg kristal bulan lalu tambah 1/5 kg lagi. Berapa totalnya?",
-    hintEn: "Add the numerators with denominator 5.",
-    hintId: "Jumlahkan pembilang dengan penyebut 5.",
-    correctAnswer: "3/5",
-    solutionStepEn: "2/5 + 1/5 = 3/5 kg",
-    solutionStepId: "2/5 + 1/5 = 3/5 kg",
-  });
+  const [draft, setDraft] = useState<CMSQuestion>(initialDraft);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
   const [tplCode, setTplCode] = useState("g1_add_within_20");
@@ -43,13 +45,17 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
 
   const saveMut = useMutation({
     mutationFn: () => apiClient.saveCmsQuestion(draft),
+    onMutate: () => setStatusMsg(null),
     onSuccess: (saved) => {
       setDraft(saved);
+      setStatusMsg({ kind: "ok", text: t("admin.saveSuccess") });
       void qc.invalidateQueries({ queryKey: ["admin-cms-overview"] });
     },
+    onError: () => setStatusMsg({ kind: "err", text: t("admin.saveError") }),
   });
 
   const publishMut = useMutation({
+    onMutate: () => setStatusMsg(null),
     mutationFn: async () => {
       const saved = await apiClient.saveCmsQuestion(draft);
       setDraft(saved);
@@ -76,6 +82,11 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
         <h1 className="text-3xl font-extrabold text-white">{t("admin.title")}</h1>
         <p className="mt-1 text-sm text-slate-300">{t("admin.subtitle")}</p>
       </div>
+      {overviewQuery.isError ? (
+        <div role="alert" className="text-sm text-rose-300">
+          {t("admin.overviewError")} <button type="button" className="underline" onClick={() => void overviewQuery.refetch()}>{t("admin.retry")}</button>
+        </div>
+      ) : null}
 
       {/* Tabs */}
       <div className="flex flex-wrap gap-2">
@@ -107,7 +118,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       {tab === "editor" ? (
         <fieldset disabled={saveMut.isPending || publishMut.isPending} className="grid min-w-0 gap-6 lg:grid-cols-2">
           <GalaxyCard className="space-y-4">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 sm:grid-cols-3">
               <label className="text-xs font-bold text-slate-300">
                 {t("admin.gradeLabel")}
                 <input
@@ -180,6 +191,9 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <GalaxyButton variant="secondary" onClick={() => { if (window.confirm(t("admin.discardDraft"))) { setDraft({ ...initialDraft }); setStatusMsg(null); } }}>
+                {t("admin.newDraft")}
+              </GalaxyButton>
               <GalaxyButton variant="secondary" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>
                 {t("admin.saveDraftBtn")}
               </GalaxyButton>
@@ -222,7 +236,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                   <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
                     {q.status}
                   </span>
-                  <button type="button" className="min-h-11 px-3 font-bold text-cyan-300" onClick={() => { setDraft(q); setStatusMsg(null); }}>
+                  <button type="button" className="min-h-11 px-3 font-bold text-cyan-300" onClick={() => { if (window.confirm(t("admin.discardDraft"))) { setDraft(q); setStatusMsg(null); } }}>
                     {t("admin.openQuestion")}
                   </button>
                 </div>
@@ -271,11 +285,17 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               </div>
             </div>
           ) : null}
+          {previewQuery.isError ? (
+            <div role="alert" className="text-sm text-rose-300">
+              {t("admin.previewError")} <button type="button" className="underline" onClick={() => void previewQuery.refetch()}>{t("admin.retry")}</button>
+            </div>
+          ) : null}
         </GalaxyCard>
       ) : null}
 
       {tab === "feedback" ? (
         <div className="space-y-3">
+          {triageMut.isError ? <p role="alert" className="text-sm text-rose-300">{t("admin.triageError")}</p> : null}
           {(overview?.feedback ?? []).map((fb) => (
             <GalaxyCard key={fb.id} className="flex flex-wrap items-center justify-between gap-4">
               <div>
