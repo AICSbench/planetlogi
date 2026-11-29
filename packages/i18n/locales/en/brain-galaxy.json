@@ -7,6 +7,7 @@
   "closedDuringGame": "Brain Galaxy is closed now. Please come back during opening hours.",
   "heartbeatError": "We couldn't check your play time. Please check your connection; we'll try again.",
   "finalHeartbeatError": "We couldn't sync your play time. Check your connection and retry.",
+  "finalHeartbeatPending": "Syncing your play time…",
   "entryError": "Could not start the game. Please try again.",
   "scoreError": "Could not save your score. Please try again.",
   "pendingScore": "Your score of {{score}} has not been saved. Save or discard it before starting another game.",

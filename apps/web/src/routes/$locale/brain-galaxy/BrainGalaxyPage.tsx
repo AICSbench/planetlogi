@@ -37,6 +37,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [pendingScore, setPendingScore] = useState<{ gameId: string; score: number } | null>(null);
   const finalHeartbeatSent = useRef(false);
   const localTimerExpired = useRef(false);
+  const gameSession = useRef(0);
 
   // Per-game interactive state
   const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
@@ -91,6 +92,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const enterMut = useMutation({
     mutationFn: (gameId: string) => apiClient.enterBrainGalaxyGame(gameId, locale),
     onSuccess: (res, gameId) => {
+      gameSession.current += 1;
       const fullZone =
         hubQuery.data?.zones.find((z) => z.gameId === gameId) ?? res.zone;
       setActiveGame(fullZone);
@@ -116,9 +118,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   });
 
   const heartbeatMut = useMutation({
-    mutationFn: (vars: { gameId: string; elapsedSec: number }) =>
+    mutationFn: (vars: { gameId: string; elapsedSec: number; session: number }) =>
       apiClient.sendBrainGalaxyHeartbeat(vars.gameId, vars.elapsedSec),
-    onSuccess: (hb) => {
+    onSuccess: (hb, vars) => {
+      if (vars.session !== gameSession.current) return;
       setErrorNotice(null);
       if (localTimerExpired.current) return;
       setRemainingSec(hb.remainingSec);
@@ -126,8 +129,10 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         setTimerLocked(true);
       }
     },
-    onError: (err: Error) => {
+    onError: (err: Error, vars) => {
+      if (vars.session !== gameSession.current) return;
       if (err instanceof ApiError && err.status === 403 && err.detail === "brain galaxy is outside operating hours") {
+        gameSession.current += 1;
         if (activeGame) setPendingScore({ gameId: activeGame.gameId, score });
         setActiveGame(null);
         setClosedDuringGame(true);
@@ -171,6 +176,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   // Live 1s HUD countdown + authoritative server heartbeat every 10s while playing
   useEffect(() => {
     if (!activeGame || timerLocked) return;
+    const session = gameSession.current;
     const tick = window.setInterval(() => {
       setRemainingSec((r) => {
         const cur = r ?? 1500;
@@ -183,7 +189,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       });
     }, 1000);
     const beat = window.setInterval(() => {
-      sendHeartbeat({ gameId: activeGame.gameId, elapsedSec: 10 });
+      sendHeartbeat({ gameId: activeGame.gameId, elapsedSec: 10, session });
     }, 10000);
     return () => {
       window.clearInterval(tick);
@@ -225,7 +231,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               <GalaxyButton variant="secondary" onClick={() => sendFinalHeartbeat(activeGame.gameId)}>{t("retry")}</GalaxyButton>
             </div>
           ) : null}
-          <GalaxyButton onClick={() => { setPendingScore({ gameId: activeGame.gameId, score }); setActiveGame(null); }}>{t("backToIsland")}</GalaxyButton>
+          <GalaxyButton onClick={() => { gameSession.current += 1; setPendingScore({ gameId: activeGame.gameId, score }); setActiveGame(null); }}>{t("backToIsland")}</GalaxyButton>
         </GalaxyCard>
       </div>
     );
@@ -463,7 +469,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         ) : null}
 
         <div className="flex flex-wrap justify-between gap-2">
-          <GalaxyButton variant="secondary" onClick={() => setActiveGame(null)}>
+          <GalaxyButton variant="secondary" onClick={() => { gameSession.current += 1; setActiveGame(null); }}>
             {t("backToIsland")}
           </GalaxyButton>
           <GalaxyButton onClick={() => submitScoreMut.mutate({ gameId: activeGame.gameId, score, pending: false })} disabled={submitScoreMut.isPending}>
@@ -506,6 +512,13 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
       {timerLocked ? <p className="text-sm font-bold text-amber-200">{t("timerExpiredTitle")}</p> : null}
+      {finalHeartbeatMut.isPending ? <p role="status" className="text-sm text-amber-200">{t("finalHeartbeatPending")}</p> : null}
+      {finalHeartbeatMut.isError && finalHeartbeatMut.variables ? (
+        <div role="alert" className="space-y-2 text-sm text-rose-300">
+          <p>{t("finalHeartbeatError")}</p>
+          <GalaxyButton variant="secondary" onClick={() => { if (finalHeartbeatMut.variables) sendFinalHeartbeat(finalHeartbeatMut.variables); }}>{t("retry")}</GalaxyButton>
+        </div>
+      ) : null}
       {scoreError ? <p role="alert" className="text-sm font-bold text-rose-300">{t("scoreError")}</p> : null}
       {scoreNotice ? <p className="text-sm font-bold text-emerald-300">{scoreNotice}</p> : null}
       {pendingScore ? (
@@ -543,7 +556,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             </div>
             <GalaxyButton
               onClick={() => enterMut.mutate(z.gameId)}
-              disabled={enterMut.isPending || closedDuringGame || timerLocked || Boolean(pendingScore) || hub?.isOpen === false}
+              disabled={enterMut.isPending || closedDuringGame || timerLocked || Boolean(pendingScore) || finalHeartbeatMut.isPending || finalHeartbeatMut.isError || hub?.isOpen === false}
             >
               {t("playButton")}
             </GalaxyButton>
