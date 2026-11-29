@@ -106,6 +106,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cms/feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update student feedback ticket status (writes audit log) */
+        patch: operations["admin-cms-triage-feedback"];
+        trace?: never;
+    };
+    "/api/v1/admin/cms/generator/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Test a procedural mathengine template side-by-side in EN and ID */
+        get: operations["admin-cms-generator-preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get CMS questions, generator templates, student feedback queue, and audit logs */
+        get: operations["admin-cms-overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create or update a bilingual EN/ID draft question (writes audit log) */
+        post: operations["admin-cms-save-question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/cms/questions/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate both EN & ID payloads via mathengine and publish question */
+        post: operations["admin-cms-publish-question"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/assignments": {
         parameters: {
             query?: never;
@@ -440,6 +525,74 @@ export interface paths {
         put?: never;
         /** Claim Daily Bonus Gift (+2 Astro Coins, idempotent once per day) */
         post: operations["bonus-gift-claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brain-galaxy/games/{gameId}/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enter a Brain Galaxy mini-game (deducts 1 AC once per game per day) */
+        post: operations["brain-galaxy-enter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brain-galaxy/games/{gameId}/score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Brain Galaxy mini-game high score */
+        post: operations["brain-galaxy-score"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brain-galaxy/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Server-authoritative 25-minute healthy play timer heartbeat */
+        post: operations["brain-galaxy-heartbeat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/brain-galaxy/hub": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Brain Galaxy 5-zone map, operating window, and authoritative 25-min timer status */
+        get: operations["brain-galaxy-hub"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1160,6 +1313,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teacher/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List classrooms scoped strictly to the authenticated teacher */
+        get: operations["teacher-list-classes"];
+        put?: never;
+        /** Create a new classroom */
+        post: operations["teacher-create-class"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{classId}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a class-wide bulk math revision assignment */
+        post: operations["teacher-bulk-assignment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{classId}/heatmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get class proficiency heatmap & weak-topic drilldown */
+        get: operations["teacher-class-heatmap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/classes/{classId}/import-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bulk import students from CSV with validation report & login credentials */
+        post: operations["teacher-import-csv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teacher/rollover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run idempotent annual automatic grade promotion (P1->P2..P6->Alumni) */
+        post: operations["teacher-annual-rollover"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/training/curricula": {
         parameters: {
             query?: never;
@@ -1245,6 +1484,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tts/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inspect TTS CDN content-hash cache hit rate */
+        get: operations["tts-metrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tts/synthesize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synthesize child-friendly EN/ID neural TTS with SHA-256 CDN caching & math verbalization */
+        post: operations["tts-synthesize"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1315,6 +1588,37 @@ export interface components {
              */
             readonly $schema?: string;
             topics: components["schemas"]["TopicSummary"][] | null;
+        };
+        "Admin-cms-generator-previewResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Admin-cms-generator-previewResponse.json
+             */
+            readonly $schema?: string;
+            en: components["schemas"]["RenderedQuestion"];
+            id: components["schemas"]["RenderedQuestion"];
+        };
+        "Admin-cms-overviewResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Admin-cms-overviewResponse.json
+             */
+            readonly $schema?: string;
+            auditLogs: components["schemas"]["AuditLogEntry"][] | null;
+            feedback: components["schemas"]["FeedbackTicket"][] | null;
+            questions: components["schemas"]["CMSQuestion"][] | null;
+            templates: components["schemas"]["CMSTemplate"][] | null;
+        };
+        "Admin-cms-triage-feedbackRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Admin-cms-triage-feedbackRequest.json
+             */
+            readonly $schema?: string;
+            status: string;
         };
         AssignmentDetail: {
             /**
@@ -1462,6 +1766,16 @@ export interface components {
             /** Format: int64 */
             elapsedSec: number;
         };
+        AuditLogEntry: {
+            action: string;
+            actorId: string;
+            id: string;
+            /** Format: date-time */
+            recordedAt: string;
+            summary: string;
+            targetId: string;
+            targetType: string;
+        };
         AuthOutputBody: {
             /**
              * Format: uri
@@ -1505,6 +1819,147 @@ export interface components {
             localDate: string;
             /** Format: int64 */
             rewardAc: number;
+        };
+        "Brain-galaxy-enterResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Brain-galaxy-enterResponse.json
+             */
+            readonly $schema?: string;
+            heartbeat: components["schemas"]["HeartbeatResult"];
+            zone: components["schemas"]["MiniGameZone"];
+        };
+        "Brain-galaxy-heartbeatRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Brain-galaxy-heartbeatRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            elapsedSec: number;
+            gameId: string;
+        };
+        "Brain-galaxy-scoreRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Brain-galaxy-scoreRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            score: number;
+        };
+        BulkAssignmentRecord: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BulkAssignmentRecord.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            assignedCount: number;
+            classId: string;
+            /** Format: date-time */
+            createdAt: string;
+            dueDate: string;
+            id: string;
+            /** Format: int64 */
+            questionCount: number;
+            skillCodes: string[] | null;
+            title: string;
+        };
+        CMSQuestion: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CMSQuestion.json
+             */
+            readonly $schema?: string;
+            code: string;
+            correctAnswer: string;
+            /** Format: int64 */
+            difficulty: number;
+            /** Format: int64 */
+            grade: number;
+            hintEn: string;
+            hintId: string;
+            id: string;
+            skillCode: string;
+            solutionStepEn: string;
+            solutionStepId: string;
+            status: string;
+            stemEn: string;
+            stemId: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CMSQuestionDraft: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CMSQuestionDraft.json
+             */
+            readonly $schema?: string;
+            code: string;
+            correctAnswer: string;
+            /** Format: int64 */
+            difficulty: number;
+            /** Format: int64 */
+            grade: number;
+            hintEn: string;
+            hintId: string;
+            id?: string;
+            skillCode: string;
+            solutionStepEn: string;
+            solutionStepId: string;
+            stemEn: string;
+            stemId: string;
+        };
+        CMSTemplate: {
+            code: string;
+            /** Format: int64 */
+            grade: number;
+            skillCode: string;
+        };
+        CSVImportReport: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CSVImportReport.json
+             */
+            readonly $schema?: string;
+            classId: string;
+            createdPilots: components["schemas"]["StudentRosterItem"][] | null;
+            /** Format: int64 */
+            importedCount: number;
+            issues: components["schemas"]["CSVValidationIssue"][] | null;
+            /** Format: int64 */
+            skippedCount: number;
+            /** Format: int64 */
+            totalRows: number;
+        };
+        CSVValidationIssue: {
+            reason: string;
+            /** Format: int64 */
+            row: number;
+        };
+        CacheMetrics: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CacheMetrics.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            cacheHits: number;
+            /** Format: int64 */
+            cachedObjects: number;
+            /** Format: double */
+            hitRatePct: number;
+            /** Format: int64 */
+            totalRequests: number;
         };
         CalendarEntry: {
             date: string;
@@ -1558,6 +2013,23 @@ export interface components {
             nextPromotionDate: string;
             schoolName: string;
             studentId: string;
+        };
+        Classroom: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Classroom.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            academicYear: number;
+            /** Format: int64 */
+            grade: number;
+            id: string;
+            name: string;
+            schoolName: string;
+            students: components["schemas"]["StudentRosterItem"][] | null;
+            teacherId: string;
         };
         CreatorSubmission: {
             /**
@@ -1922,6 +2394,21 @@ export interface components {
             subscriptionPlanName: string;
             subscriptionValidUntil: string;
         };
+        FeedbackTicket: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FeedbackTicket.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            createdAt: string;
+            id: string;
+            locale: string;
+            message: string;
+            questionCode: string;
+            status: string;
+        };
         GradeResult: {
             correctAnswers: {
                 [key: string]: string;
@@ -1943,6 +2430,19 @@ export interface components {
             season: string;
             winnerName: string;
         };
+        HeartbeatResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/HeartbeatResult.json
+             */
+            readonly $schema?: string;
+            isLockedByTimer: boolean;
+            /** Format: int64 */
+            remainingSec: number;
+            /** Format: int64 */
+            usedSec: number;
+        };
         HeuristicNode: {
             code: string;
             name: string;
@@ -1962,6 +2462,26 @@ export interface components {
             tier6To8: components["schemas"]["SkillView"][] | null;
             tier9To10: components["schemas"]["SkillView"][] | null;
             unplayed: components["schemas"]["SkillView"][] | null;
+        };
+        HubStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/HubStatus.json
+             */
+            readonly $schema?: string;
+            accountType: string;
+            /** Format: int64 */
+            dailyCapSec: number;
+            isLockedByTimer: boolean;
+            isOpen: boolean;
+            localDate: string;
+            /** Format: int64 */
+            remainingSec: number;
+            /** Format: int64 */
+            usedSec: number;
+            windowNotice: string;
+            zones: components["schemas"]["MiniGameZone"][] | null;
         };
         HubSummary: {
             /**
@@ -2114,6 +2634,19 @@ export interface components {
         MCQOption: {
             key: string;
             label: string;
+        };
+        MiniGameZone: {
+            accentColor: string;
+            /** Format: int64 */
+            bestScore: number;
+            description: string;
+            /** Format: int64 */
+            entryCostAc: number;
+            gameId: string;
+            icon: string;
+            title: string;
+            unlockedToday: boolean;
+            zone: string;
         };
         NotificationItem: {
             body: string;
@@ -2382,6 +2915,21 @@ export interface components {
             ttsText: string;
             videoTutorialId?: string;
         };
+        RolloverResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/RolloverResult.json
+             */
+            readonly $schema?: string;
+            alreadyRan: boolean;
+            /** Format: int64 */
+            alumniCount: number;
+            /** Format: int64 */
+            promotedCount: number;
+            /** Format: int64 */
+            targetYear: number;
+        };
         SPBreakdown: {
             /** Format: int64 */
             dailyOrbit: number;
@@ -2398,6 +2946,22 @@ export interface components {
             mode: string;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: int64 */
+            score: number;
+        };
+        ScoreSubmitResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ScoreSubmitResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            bestScore: number;
+            gameId: string;
+            isNewRecord: boolean;
+            /** Format: int64 */
+            remainingSec: number;
             /** Format: int64 */
             score: number;
         };
@@ -2590,6 +3154,20 @@ export interface components {
             enabled: boolean;
             timeLocal?: string;
         };
+        StudentRosterItem: {
+            alumni: boolean;
+            displayName: string;
+            /** Format: int64 */
+            grade: number;
+            maskedName: string;
+            /** Format: int64 */
+            masteryPct: number;
+            /** Format: int64 */
+            starPoints: number;
+            studentId: string;
+            tempPassword: string;
+            username: string;
+        };
         SundayMeteorResult: {
             /**
              * Format: uri
@@ -2719,6 +3297,95 @@ export interface components {
             readonly $schema?: string;
             isPractice: boolean;
         };
+        SynthesizeResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SynthesizeResult.json
+             */
+            readonly $schema?: string;
+            audioUrl: string;
+            cacheControl: string;
+            cacheHit: boolean;
+            fallbackMode: string;
+            hash: string;
+            locale: string;
+            verbalized: string;
+            voiceId: string;
+        };
+        "Teacher-annual-rolloverRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-annual-rolloverRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            academicYear: number;
+        };
+        "Teacher-bulk-assignmentRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-bulk-assignmentRequest.json
+             */
+            readonly $schema?: string;
+            dueDate: string;
+            /** Format: int64 */
+            questionCount: number;
+            skillCodes: string[] | null;
+            title: string;
+        };
+        "Teacher-class-heatmapResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-class-heatmapResponse.json
+             */
+            readonly $schema?: string;
+            assignments: components["schemas"]["BulkAssignmentRecord"][] | null;
+            cells: components["schemas"]["TopicHeatmapCell"][] | null;
+        };
+        "Teacher-create-classRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-create-classRequest.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            grade: number;
+            name: string;
+            schoolName: string;
+        };
+        "Teacher-import-csvRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-import-csvRequest.json
+             */
+            readonly $schema?: string;
+            csvContent: string;
+        };
+        "Teacher-list-classesResponse": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Teacher-list-classesResponse.json
+             */
+            readonly $schema?: string;
+            classes: components["schemas"]["Classroom"][] | null;
+        };
+        TopicHeatmapCell: {
+            /** Format: int64 */
+            avgMasteryPct: number;
+            skillCode: string;
+            skillName: string;
+            /** Format: int64 */
+            strongCount: number;
+            /** Format: int64 */
+            weakCount: number;
+        };
         TopicSummary: {
             ageBand: string;
             code: string;
@@ -2790,6 +3457,17 @@ export interface components {
             readonly $schema?: string;
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
+        };
+        "Tts-synthesizeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Tts-synthesizeRequest.json
+             */
+            readonly $schema?: string;
+            /** @default en */
+            locale: string;
+            text: string;
         };
         UpdateSettingsInput: {
             /**
@@ -3045,6 +3723,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Academy-topicsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-triage-feedback": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Admin-cms-triage-feedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackTicket"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-generator-preview": {
+        parameters: {
+            query?: {
+                templateCode?: string;
+                seed?: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admin-cms-generator-previewResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-overview": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Admin-cms-overviewResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-save-question": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CMSQuestionDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CMSQuestion"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "admin-cms-publish-question": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CMSQuestion"];
                 };
             };
             /** @description Error */
@@ -3759,6 +4653,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BonusGiftStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "brain-galaxy-enter": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                gameId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brain-galaxy-enterResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "brain-galaxy-score": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                gameId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Brain-galaxy-scoreRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreSubmitResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "brain-galaxy-heartbeat": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Brain-galaxy-heartbeatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HeartbeatResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "brain-galaxy-hub": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HubStatus"];
                 };
             };
             /** @description Error */
@@ -5239,6 +6285,226 @@ export interface operations {
             };
         };
     };
+    "teacher-list-classes": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Teacher-list-classesResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-create-class": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Teacher-create-classRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Classroom"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-bulk-assignment": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Teacher-bulk-assignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkAssignmentRecord"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-class-heatmap": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Teacher-class-heatmapResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-import-csv": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                classId: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Teacher-import-csvRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CSVImportReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "teacher-annual-rollover": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Teacher-annual-rolloverRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RolloverResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "training-curricula": {
         parameters: {
             query?: {
@@ -5409,6 +6675,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Training-skillsResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "tts-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheMetrics"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "tts-synthesize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Tts-synthesizeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SynthesizeResult"];
                 };
             };
             /** @description Error */

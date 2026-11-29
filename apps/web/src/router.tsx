@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  Navigate,
   Outlet,
   createRootRoute,
   createRoute,
@@ -8,7 +9,7 @@ import {
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
-import { GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
@@ -35,6 +36,9 @@ import { StarDuelsPage } from "./routes/$locale/star-duels/StarDuelsPage";
 import { StarCrewPage } from "./routes/$locale/star-crew/StarCrewPage";
 import { LeaderboardPage } from "./routes/$locale/leaderboard/LeaderboardPage";
 import { EventsPage } from "./routes/$locale/events/EventsPage";
+import { BrainGalaxyPage } from "./routes/$locale/brain-galaxy/BrainGalaxyPage";
+import { TeacherPortalPage } from "./routes/$locale/teacher/TeacherPortalPage";
+import { AdminCmsPage } from "./routes/$locale/admin/AdminCmsPage";
 import { useAuthStore } from "./store/authStore";
 
 const FEATURE_META: Record<string, { titleKey: string; phase: number }> = {
@@ -74,6 +78,16 @@ function ShellLayout() {
       <Outlet />
     </TopNavShell>
   );
+}
+
+function RoleGate({ locale, roles, children }: { locale: Locale; roles: string[]; children: React.ReactNode }) {
+  const { user, hydrated, hydrationError, hydrate } = useAuthStore();
+  const { t } = useTranslation("common");
+  if (!hydrated && hydrationError) return <GalaxyCard className="mx-auto max-w-xl space-y-4"><p role="alert">{t("sessionError")}</p><GalaxyButton onClick={() => void hydrate()}>{t("sessionRetry")}</GalaxyButton></GalaxyCard>;
+  if (!hydrated) return null;
+  if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+  if (!roles.includes(user.role)) return <Navigate to="/$locale/dashboard" params={{ locale }} />;
+  return children;
 }
 
 function FeaturePlaceholderRoute() {
@@ -315,6 +329,36 @@ const eventsRoute = createRoute({
   },
 });
 
+const brainGalaxyRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/brain-galaxy",
+  component: function BrainGalaxyRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/brain-galaxy" });
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["STUDENT"]}><BrainGalaxyPage locale={normalized} /></RoleGate>;
+  },
+});
+
+const teacherRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/teacher",
+  component: function TeacherRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/teacher" });
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["TEACHER", "ADMIN"]}><TeacherPortalPage locale={normalized} /></RoleGate>;
+  },
+});
+
+const adminRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/admin",
+  component: function AdminRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/admin" });
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["ADMIN", "CONTENT_EDITOR"]}><AdminCmsPage locale={normalized} /></RoleGate>;
+  },
+});
+
 const featureSplatRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/$",
@@ -348,6 +392,9 @@ const routeTree = rootRoute.addChildren([
       starCrewRoute,
       leaderboardRoute,
       eventsRoute,
+      brainGalaxyRoute,
+      teacherRoute,
+      adminRoute,
       featureSplatRoute,
     ]),
   ]),

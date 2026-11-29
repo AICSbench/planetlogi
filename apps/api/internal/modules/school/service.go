@@ -1,0 +1,577 @@
+package school
+
+import (
+	"context"
+	"encoding/csv"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+)
+
+var (
+	ErrForbiddenClass = errors.New("teacher is not assigned to this class")
+	ErrClassNotFound  = errors.New("class not found")
+)
+
+type StudentRosterItem struct {
+	StudentID    string `json:"studentId"`
+	Username     string `json:"username"`
+	TempPassword string `json:"tempPassword"`
+	DisplayName  string `json:"displayName"`
+	MaskedName   string `json:"maskedName"`
+	Grade        int    `json:"grade"`
+	Alumni       bool   `json:"alumni"`
+	StarPoints   int64  `json:"starPoints"`
+	MasteryPct   int    `json:"masteryPct"`
+}
+
+type Classroom struct {
+	ID           string              `json:"id"`
+	SchoolName   string              `json:"schoolName"`
+	Name         string              `json:"name"`
+	Grade        int                 `json:"grade"`
+	TeacherID    string              `json:"teacherId"`
+	AcademicYear int                 `json:"academicYear"`
+	Students     []StudentRosterItem `json:"students"`
+}
+
+type CSVValidationIssue struct {
+	Row    int    `json:"row"`
+	Reason string `json:"reason"`
+}
+
+type CSVImportReport struct {
+	ClassID       string               `json:"classId"`
+	TotalRows     int                  `json:"totalRows"`
+	ImportedCount int                  `json:"importedCount"`
+	SkippedCount  int                  `json:"skippedCount"`
+	CreatedPilots []StudentRosterItem  `json:"createdPilots"`
+	Issues        []CSVValidationIssue `json:"issues"`
+}
+
+type TopicHeatmapCell struct {
+	SkillCode     string `json:"skillCode"`
+	SkillName     string `json:"skillName"`
+	AvgMasteryPct int    `json:"avgMasteryPct"`
+	WeakCount     int    `json:"weakCount"`
+	StrongCount   int    `json:"strongCount"`
+}
+
+type BulkAssignmentRecord struct {
+	ID            string    `json:"id"`
+	ClassID       string    `json:"classId"`
+	Title         string    `json:"title"`
+	SkillCodes    []string  `json:"skillCodes"`
+	QuestionCount int       `json:"questionCount"`
+	DueDate       string    `json:"dueDate"`
+	AssignedCount int       `json:"assignedCount"`
+	CreatedAt     time.Time `json:"createdAt"`
+}
+
+type RolloverResult struct {
+	TargetYear    int  `json:"targetYear"`
+	AlreadyRan    bool `json:"alreadyRan"`
+	PromotedCount int  `json:"promotedCount"`
+	AlumniCount   int  `json:"alumniCount"`
+}
+
+type Service struct {
+	mu          sync.Mutex
+	classes     map[string]*Classroom
+	assignments map[string][]BulkAssignmentRecord
+	rollovers   map[int]RolloverResult
+	seq         int
+}
+
+func NewService() *Service {
+	s := &Service{
+		classes:     make(map[string]*Classroom),
+		assignments: make(map[string][]BulkAssignmentRecord),
+		rollovers:   make(map[int]RolloverResult),
+	}
+	s.classes["cls-3a"] = &Classroom{
+		ID:           "cls-3a",
+		SchoolName:   "PlanetLogi Demo Primary School",
+		Name:         "3-Alpha",
+		Grade:        3,
+		TeacherID:    "teacher-1",
+		AcademicYear: 2026,
+		Students: []StudentRosterItem{
+			{StudentID: "stu-3a-1", Username: "raka3a", TempPassword: "star-101", DisplayName: "Raka Pratama", MaskedName: "Raka P.", Grade: 3, StarPoints: 145, MasteryPct: 86},
+			{StudentID: "stu-3a-2", Username: "maya3a", TempPassword: "star-102", DisplayName: "Maya Kusuma", MaskedName: "Maya K.", Grade: 3, StarPoints: 172, MasteryPct: 92},
+			{StudentID: "stu-3a-3", Username: "budi3a", TempPassword: "star-103", DisplayName: "Budi Santoso", MaskedName: "Budi S.", Grade: 3, StarPoints: 88, MasteryPct: 58},
+		},
+	}
+	s.classes["cls-6b"] = &Classroom{
+		ID:           "cls-6b",
+		SchoolName:   "PlanetLogi Demo Primary School",
+		Name:         "6-Beta",
+		Grade:        6,
+		TeacherID:    "teacher-1",
+		AcademicYear: 2026,
+		Students: []StudentRosterItem{
+			{StudentID: "stu-6b-1", Username: "chloe6b", TempPassword: "star-201", DisplayName: "Chloe Zhang", MaskedName: "Chloe Z.", Grade: 6, StarPoints: 230, MasteryPct: 94},
+			{StudentID: "stu-6b-2", Username: "dimas6b", TempPassword: "star-202", DisplayName: "Dimas Aditya", MaskedName: "Dimas A.", Grade: 6, StarPoints: 190, MasteryPct: 79},
+		},
+	}
+	s.classes["cls-other"] = &Classroom{
+		ID:           "cls-other",
+		SchoolName:   "Other Galaxy School",
+		Name:         "4-Gamma",
+		Grade:        4,
+		TeacherID:    "teacher-2",
+		AcademicYear: 2026,
+		Students:     []StudentRosterItem{},
+	}
+	return s
+}
+
+func (s *Service) canAccessLocked(teacherID, role string, cls *Classroom) bool {
+	if role == "ADMIN" || role == "SCHOOL_ADMIN" {
+		return true
+	}
+	return cls.TeacherID == teacherID
+}
+
+func (s *Service) ListClasses(teacherID, role string) []Classroom {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Classroom, 0)
+	for _, cls := range s.classes {
+		if s.canAccessLocked(teacherID, role, cls) {
+			cp := *cls
+			cp.Students = append([]StudentRosterItem{}, cls.Students...)
+			out = append(out, cp)
+		}
+	}
+	return out
+}
+
+func (s *Service) CreateClass(teacherID, schoolName, name string, grade int) Classroom {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if grade < 1 || grade > 6 {
+		grade = 1
+	}
+	s.seq++
+	id := fmt.Sprintf("cls-%d", s.seq+10)
+	cls := &Classroom{
+		ID:           id,
+		SchoolName:   strings.TrimSpace(schoolName),
+		Name:         strings.TrimSpace(name),
+		Grade:        grade,
+		TeacherID:    teacherID,
+		AcademicYear: time.Now().Year(),
+		Students:     []StudentRosterItem{},
+	}
+	if cls.SchoolName == "" {
+		cls.SchoolName = "PlanetLogi Demo Primary School"
+	}
+	s.classes[id] = cls
+	return *cls
+}
+
+func maskName(name string) string {
+	parts := strings.Fields(strings.TrimSpace(name))
+	if len(parts) == 0 {
+		return "Pilot P."
+	}
+	if len(parts) == 1 {
+		return parts[0] + " P."
+	}
+	last := parts[len(parts)-1]
+	initial := []rune(last)[0]
+	return parts[0] + " " + strings.ToUpper(string(initial)) + "."
+}
+
+// ImportCSV parses CSV lines ("display_name,grade" or with header) and generates login credentials cleanly for 500+ rows.
+func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImportReport, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cls, ok := s.classes[classID]
+	if !ok {
+		return CSVImportReport{}, ErrClassNotFound
+	}
+	if !s.canAccessLocked(teacherID, role, cls) {
+		return CSVImportReport{}, ErrForbiddenClass
+	}
+
+	r := csv.NewReader(strings.NewReader(csvContent))
+	r.FieldsPerRecord = -1
+	r.TrimLeadingSpace = true
+	type csvRow struct {
+		fields []string
+		line   int
+	}
+	var rows []csvRow
+	for {
+		fields, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return CSVImportReport{}, fmt.Errorf("invalid csv format: %w", err)
+		}
+		line, _ := r.FieldPos(0)
+		rows = append(rows, csvRow{fields: fields, line: line})
+	}
+
+	report := CSVImportReport{
+		ClassID:       classID,
+		CreatedPilots: make([]StudentRosterItem, 0),
+		Issues:        make([]CSVValidationIssue, 0),
+	}
+
+	for idx, record := range rows {
+		row, rowNum := record.fields, record.line
+		if len(row) == 0 {
+			continue
+		}
+		firstCol := strings.TrimSpace(row[0])
+		// Skip header row automatically
+		if idx == 0 && (strings.EqualFold(firstCol, "name") || strings.EqualFold(firstCol, "display_name")) {
+			continue
+		}
+		report.TotalRows++
+		if len(firstCol) < 2 {
+			report.SkippedCount++
+			report.Issues = append(report.Issues, CSVValidationIssue{Row: rowNum, Reason: "display name must be at least 2 characters"})
+			continue
+		}
+		grade := cls.Grade
+		if len(row) >= 2 && strings.TrimSpace(row[1]) != "" {
+			g, convErr := strconv.Atoi(strings.TrimSpace(row[1]))
+			if convErr != nil || g < 1 || g > 6 {
+				report.SkippedCount++
+				report.Issues = append(report.Issues, CSVValidationIssue{Row: rowNum, Reason: "grade must be an integer between 1 and 6"})
+				continue
+			}
+			grade = g
+		}
+		s.seq++
+		slug := strings.ToLower(strings.Fields(firstCol)[0])
+		pilot := StudentRosterItem{
+			StudentID:    fmt.Sprintf("stu-csv-%d", s.seq),
+			Username:     fmt.Sprintf("%s%d", slug, 100+s.seq),
+			TempPassword: fmt.Sprintf("orbit-%04d", (s.seq*73)%9000+1000),
+			DisplayName:  firstCol,
+			MaskedName:   maskName(firstCol),
+			Grade:        grade,
+			StarPoints:   0,
+			MasteryPct:   0,
+		}
+		cls.Students = append(cls.Students, pilot)
+		report.CreatedPilots = append(report.CreatedPilots, pilot)
+		report.ImportedCount++
+	}
+	return report, nil
+}
+
+func (s *Service) GetClassHeatmap(teacherID, role, classID string) ([]TopicHeatmapCell, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cls, ok := s.classes[classID]
+	if !ok {
+		return nil, ErrClassNotFound
+	}
+	if !s.canAccessLocked(teacherID, role, cls) {
+		return nil, ErrForbiddenClass
+	}
+	n := len(cls.Students)
+	if n == 0 {
+		n = 1
+	}
+	return []TopicHeatmapCell{
+		{SkillCode: fmt.Sprintf("g%d_number_ops", cls.Grade), SkillName: "Whole Numbers & Operations", AvgMasteryPct: 84, WeakCount: max(1, n/4), StrongCount: max(1, (n*3)/4)},
+		{SkillCode: fmt.Sprintf("g%d_fractions", cls.Grade), SkillName: "Fractions & Decimals", AvgMasteryPct: 62, WeakCount: max(1, n/2), StrongCount: max(1, n/2)},
+		{SkillCode: fmt.Sprintf("g%d_geometry", cls.Grade), SkillName: "Geometry, Area & Perimeter", AvgMasteryPct: 76, WeakCount: max(1, n/3), StrongCount: max(1, (n*2)/3)},
+		{SkillCode: fmt.Sprintf("g%d_word_hots", cls.Grade), SkillName: "Bar Model & HOTS Word Problems", AvgMasteryPct: 54, WeakCount: max(1, (n*2)/3), StrongCount: max(1, n/3)},
+	}, nil
+}
+
+func (s *Service) CreateBulkAssignment(teacherID, role, classID, title, dueDate string, skillCodes []string, questionCount int) (BulkAssignmentRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cls, ok := s.classes[classID]
+	if !ok {
+		return BulkAssignmentRecord{}, ErrClassNotFound
+	}
+	if !s.canAccessLocked(teacherID, role, cls) {
+		return BulkAssignmentRecord{}, ErrForbiddenClass
+	}
+	if questionCount <= 0 {
+		questionCount = 10
+	}
+	s.seq++
+	rec := BulkAssignmentRecord{
+		ID:            fmt.Sprintf("bulk-%d", s.seq),
+		ClassID:       classID,
+		Title:         strings.TrimSpace(title),
+		SkillCodes:    skillCodes,
+		QuestionCount: questionCount,
+		DueDate:       dueDate,
+		AssignedCount: len(cls.Students),
+		CreatedAt:     time.Now().UTC(),
+	}
+	s.assignments[classID] = append([]BulkAssignmentRecord{rec}, s.assignments[classID]...)
+	return rec, nil
+}
+
+func (s *Service) ListBulkAssignments(teacherID, role, classID string) ([]BulkAssignmentRecord, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cls, ok := s.classes[classID]
+	if !ok {
+		return nil, ErrClassNotFound
+	}
+	if !s.canAccessLocked(teacherID, role, cls) {
+		return nil, ErrForbiddenClass
+	}
+	return append([]BulkAssignmentRecord{}, s.assignments[classID]...), nil
+}
+
+// RunAnnualPromotion performs an idempotent academic year rollover (e.g., July 1): P1->P2...P5->P6, P6->Alumni.
+func (s *Service) RunAnnualPromotion(targetAcademicYear int) RolloverResult {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if prev, done := s.rollovers[targetAcademicYear]; done {
+		prev.AlreadyRan = true
+		return prev
+	}
+	res := RolloverResult{TargetYear: targetAcademicYear}
+	for _, cls := range s.classes {
+		if cls.AcademicYear >= targetAcademicYear {
+			continue
+		}
+		cls.AcademicYear = targetAcademicYear
+		if cls.Grade < 6 {
+			cls.Grade++
+		}
+		for i := range cls.Students {
+			if cls.Students[i].Alumni {
+				continue
+			}
+			if cls.Students[i].Grade >= 6 {
+				cls.Students[i].Alumni = true
+				res.AlumniCount++
+			} else {
+				cls.Students[i].Grade++
+				res.PromotedCount++
+			}
+		}
+	}
+	s.rollovers[targetAcademicYear] = res
+	return res
+}
+
+// --- Huma HTTP Handler ---
+
+type Handler struct {
+	svc     *Service
+	authSvc *auth.Service
+}
+
+func NewHandler(svc *Service, authSvc *auth.Service) *Handler {
+	return &Handler{svc: svc, authSvc: authSvc}
+}
+
+type authIn struct {
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+}
+type AuthIn = authIn
+
+func (h *Handler) resolveTeacher(ctx context.Context, in authIn) (string, string, error) {
+	tok := in.CookieAccess
+	if tok == "" && strings.HasPrefix(strings.ToLower(in.Authorization), "bearer ") {
+		tok = strings.TrimSpace(in.Authorization[7:])
+	}
+	if h.authSvc == nil || tok == "" {
+		return "", "", huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return "", "", huma.Error401Unauthorized("authentication required")
+		}
+		return "", "", err
+	}
+	// School admins have no school association in this in-memory service.
+	// Deny them until access can be scoped rather than grant cross-school access.
+	if p.Role != auth.RoleTeacher && p.Role != auth.RoleAdmin {
+		return "", "", huma.Error403Forbidden("teacher or admin required")
+	}
+	return p.ID, string(p.Role), nil
+}
+
+func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-list-classes",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/teacher/classes",
+		Summary:     "List classrooms scoped strictly to the authenticated teacher",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *authIn) (*struct {
+		Body struct {
+			Classes []Classroom `json:"classes"`
+		}
+	}, error) {
+		tid, role, err := h.resolveTeacher(ctx, *in)
+		if err != nil {
+			return nil, err
+		}
+		out := &struct {
+			Body struct {
+				Classes []Classroom `json:"classes"`
+			}
+		}{}
+		out.Body.Classes = h.svc.ListClasses(tid, role)
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-create-class",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/teacher/classes",
+		Summary:     "Create a new classroom",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body struct {
+			SchoolName string `json:"schoolName"`
+			Name       string `json:"name"`
+			Grade      int    `json:"grade"`
+		}
+	}) (*struct{ Body Classroom }, error) {
+		tid, _, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body Classroom }{Body: h.svc.CreateClass(tid, in.Body.SchoolName, in.Body.Name, in.Body.Grade)}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-import-csv",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/teacher/classes/{classId}/import-csv",
+		Summary:     "Bulk import students from CSV with validation report & login credentials",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ClassID string `path:"classId"`
+		Body    struct {
+			CSVContent string `json:"csvContent"`
+		}
+	}) (*struct{ Body CSVImportReport }, error) {
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		rep, err := h.svc.ImportCSV(tid, role, in.ClassID, in.Body.CSVContent)
+		if err != nil {
+			if errors.Is(err, ErrForbiddenClass) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &struct{ Body CSVImportReport }{Body: rep}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-class-heatmap",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/teacher/classes/{classId}/heatmap",
+		Summary:     "Get class proficiency heatmap & weak-topic drilldown",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ClassID string `path:"classId"`
+	}) (*struct {
+		Body struct {
+			Cells       []TopicHeatmapCell     `json:"cells"`
+			Assignments []BulkAssignmentRecord `json:"assignments"`
+		}
+	}, error) {
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		cells, err := h.svc.GetClassHeatmap(tid, role, in.ClassID)
+		if err != nil {
+			return nil, huma.Error403Forbidden(err.Error())
+		}
+		assigns, _ := h.svc.ListBulkAssignments(tid, role, in.ClassID)
+		out := &struct {
+			Body struct {
+				Cells       []TopicHeatmapCell     `json:"cells"`
+				Assignments []BulkAssignmentRecord `json:"assignments"`
+			}
+		}{}
+		out.Body.Cells = cells
+		out.Body.Assignments = assigns
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-bulk-assignment",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/teacher/classes/{classId}/assignments",
+		Summary:     "Create a class-wide bulk math revision assignment",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ClassID string `path:"classId"`
+		Body    struct {
+			Title         string   `json:"title"`
+			DueDate       string   `json:"dueDate"`
+			SkillCodes    []string `json:"skillCodes"`
+			QuestionCount int      `json:"questionCount"`
+		}
+	}) (*struct{ Body BulkAssignmentRecord }, error) {
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		rec, err := h.svc.CreateBulkAssignment(tid, role, in.ClassID, in.Body.Title, in.Body.DueDate, in.Body.SkillCodes, in.Body.QuestionCount)
+		if err != nil {
+			return nil, huma.Error403Forbidden(err.Error())
+		}
+		return &struct{ Body BulkAssignmentRecord }{Body: rec}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "teacher-annual-rollover",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/teacher/rollover",
+		Summary:     "Run idempotent annual automatic grade promotion (P1->P2..P6->Alumni)",
+		Tags:        []string{"Teacher"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body struct {
+			AcademicYear int `json:"academicYear"`
+		}
+	}) (*struct{ Body RolloverResult }, error) {
+		_, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		if role != string(auth.RoleAdmin) {
+			return nil, huma.Error403Forbidden("admin required")
+		}
+		yr := in.Body.AcademicYear
+		if yr < 2026 {
+			yr = 2027
+		}
+		return &struct{ Body RolloverResult }{Body: h.svc.RunAnnualPromotion(yr)}, nil
+	})
+}

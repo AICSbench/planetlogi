@@ -598,6 +598,134 @@ export interface EventsHub {
   creatorEntries: CreatorSubmission[];
 }
 
+// Phase 4 DTOs
+export interface MiniGameZone {
+  gameId: string;
+  zone: "MEMORY" | "FLEXIBILITY" | "SPEED" | "PROBLEM_SOLVING" | "ADVENTURE";
+  title: string;
+  description: string;
+  icon: string;
+  accentColor: string;
+  entryCostAc: number;
+  unlockedToday: boolean;
+  bestScore: number;
+}
+
+export interface BrainGalaxyHub {
+  localDate: string;
+  isOpen: boolean;
+  windowNotice: string;
+  accountType: "SCHOOL" | "INDIVIDUAL";
+  dailyCapSec: number;
+  usedSec: number;
+  remainingSec: number;
+  isLockedByTimer: boolean;
+  zones: MiniGameZone[];
+}
+
+export interface BrainGalaxyHeartbeat {
+  usedSec: number;
+  remainingSec: number;
+  isLockedByTimer: boolean;
+}
+
+export interface StudentRosterItem {
+  studentId: string;
+  username: string;
+  tempPassword: string;
+  displayName: string;
+  maskedName: string;
+  grade: number;
+  alumni: boolean;
+  starPoints: number;
+  masteryPct: number;
+}
+
+export interface Classroom {
+  id: string;
+  schoolName: string;
+  name: string;
+  grade: number;
+  teacherId: string;
+  academicYear: number;
+  students: StudentRosterItem[];
+}
+
+export interface CSVImportReport {
+  classId: string;
+  totalRows: number;
+  importedCount: number;
+  skippedCount: number;
+  createdPilots: StudentRosterItem[];
+  issues: Array<{ row: number; reason: string }>;
+}
+
+export interface TopicHeatmapCell {
+  skillCode: string;
+  skillName: string;
+  avgMasteryPct: number;
+  weakCount: number;
+  strongCount: number;
+}
+
+export interface BulkAssignmentRecord {
+  id: string;
+  classId: string;
+  title: string;
+  skillCodes: string[];
+  questionCount: number;
+  dueDate: string;
+  assignedCount: number;
+  createdAt: string;
+}
+
+export interface CMSQuestion {
+  id?: string;
+  code: string;
+  grade: number;
+  skillCode: string;
+  difficulty: number;
+  status?: "DRAFT" | "REVIEW" | "PUBLISHED";
+  stemEn: string;
+  stemId: string;
+  hintEn: string;
+  hintId: string;
+  correctAnswer: string;
+  solutionStepEn: string;
+  solutionStepId: string;
+  updatedAt?: string;
+}
+
+export interface FeedbackTicket {
+  id: string;
+  questionCode: string;
+  locale: string;
+  message: string;
+  status: "OPEN" | "IN_REVIEW" | "RESOLVED";
+  createdAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorId: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+  recordedAt: string;
+}
+
+export interface TTSSynthesizeResult {
+  hash: string;
+  locale: string;
+  voiceId: string;
+  verbalized: string;
+  audioUrl: string;
+  cacheHit: boolean;
+  cacheControl: string;
+  fallbackMode: string;
+}
+
 export class ApiError extends Error {
   status: number;
   detail?: string;
@@ -1069,6 +1197,115 @@ export function createApiClient(baseUrl: string) {
       return request<CreatorSubmission>(`/api/v1/events/creator-challenge/submit?locale=${locale}`, {
         method: "POST",
         body: JSON.stringify({ title, summary }),
+      });
+    },
+
+    // Phase 4: Brain Galaxy
+    getBrainGalaxyHub(locale: string) {
+      return request<BrainGalaxyHub>(`/api/v1/brain-galaxy/hub?locale=${locale}`);
+    },
+    enterBrainGalaxyGame(gameId: string, locale: string) {
+      return request<{ zone: MiniGameZone; heartbeat: BrainGalaxyHeartbeat }>(
+        `/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/enter?locale=${locale}`,
+        { method: "POST" }
+      );
+    },
+    sendBrainGalaxyHeartbeat(gameId: string, elapsedSec: number) {
+      return request<BrainGalaxyHeartbeat>("/api/v1/brain-galaxy/heartbeat", {
+        method: "POST",
+        body: JSON.stringify({ gameId, elapsedSec }),
+      });
+    },
+    submitBrainGalaxyScore(gameId: string, score: number) {
+      return request<{
+        gameId: string;
+        score: number;
+        bestScore: number;
+        isNewRecord: boolean;
+        remainingSec: number;
+      }>(`/api/v1/brain-galaxy/games/${encodeURIComponent(gameId)}/score`, {
+        method: "POST",
+        body: JSON.stringify({ score }),
+      });
+    },
+
+    // Phase 4: Teacher & School Portal
+    getTeacherClasses() {
+      return request<{ classes: Classroom[] }>("/api/v1/teacher/classes");
+    },
+    createTeacherClass(payload: { schoolName: string; name: string; grade: number }) {
+      return request<Classroom>("/api/v1/teacher/classes", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    importTeacherCSV(classId: string, csvContent: string) {
+      return request<CSVImportReport>(
+        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/import-csv`,
+        { method: "POST", body: JSON.stringify({ csvContent }) }
+      );
+    },
+    getTeacherClassHeatmap(classId: string) {
+      return request<{ cells: TopicHeatmapCell[]; assignments: BulkAssignmentRecord[] }>(
+        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/heatmap`
+      );
+    },
+    createTeacherBulkAssignment(
+      classId: string,
+      payload: { title: string; dueDate: string; skillCodes: string[]; questionCount: number }
+    ) {
+      return request<BulkAssignmentRecord>(
+        `/api/v1/teacher/classes/${encodeURIComponent(classId)}/assignments`,
+        { method: "POST", body: JSON.stringify(payload) }
+      );
+    },
+    runAnnualRollover(academicYear: number) {
+      return request<{ targetYear: number; alreadyRan: boolean; promotedCount: number; alumniCount: number }>(
+        "/api/v1/teacher/rollover",
+        { method: "POST", body: JSON.stringify({ academicYear }) }
+      );
+    },
+
+    // Phase 4: Admin & Content CMS
+    getAdminCmsOverview() {
+      return request<{
+        questions: CMSQuestion[];
+        templates: Array<{ code: string; grade: number; skillCode: string }>;
+        feedback: FeedbackTicket[];
+        auditLogs: AuditLogEntry[];
+      }>("/api/v1/admin/cms/overview");
+    },
+    saveCmsQuestion(q: CMSQuestion) {
+      const { id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn, hintId,
+        correctAnswer, solutionStepEn, solutionStepId } = q;
+      return request<CMSQuestion>("/api/v1/admin/cms/questions", {
+        method: "POST",
+        body: JSON.stringify({ id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn,
+          hintId, correctAnswer, solutionStepEn, solutionStepId }),
+      });
+    },
+    publishCmsQuestion(id: string) {
+      return request<CMSQuestion>(`/api/v1/admin/cms/questions/${encodeURIComponent(id)}/publish`, {
+        method: "POST",
+      });
+    },
+    previewCmsGenerator(templateCode: string, seed: number) {
+      return request<{ en: RenderedQuestion; id: RenderedQuestion }>(
+        `/api/v1/admin/cms/generator/preview?templateCode=${encodeURIComponent(templateCode)}&seed=${seed}`
+      );
+    },
+    triageCmsFeedback(id: string, status: "OPEN" | "IN_REVIEW" | "RESOLVED") {
+      return request<FeedbackTicket>(`/api/v1/admin/cms/feedback/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+    },
+
+    // Phase 4: TTS Pipeline
+    synthesizeTts(text: string, locale: "en" | "id") {
+      return request<TTSSynthesizeResult>("/api/v1/tts/synthesize", {
+        method: "POST",
+        body: JSON.stringify({ text, locale }),
       });
     },
   };

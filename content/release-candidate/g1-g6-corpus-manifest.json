@@ -1,0 +1,86 @@
+{
+  "version": "1.0.0-rc1",
+  "brand": "PlanetLogi",
+  "scope": "Grades 1-6 Elementary Mathematics (Bilingual EN & ID)",
+  "status": "Unverified planning targets; counts and locale coverage are not evidence of delivered content or QA sign-off.",
+  "totalProceduralTemplates": 162,
+  "totalCuratedProblems": 1560,
+  "spaceAcademyTopics": 36,
+  "astroQuizPapers": 42,
+  "planetStoryArcs": 6,
+  "bilingualQaSignedOff": false,
+  "grades": [
+    {
+      "grade": 1,
+      "planetName": { "en": "Planet Sprout", "id": "Planet Tunas" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 24,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    },
+    {
+      "grade": 2,
+      "planetName": { "en": "Planet Ripple", "id": "Planet Riak" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 26,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    },
+    {
+      "grade": 3,
+      "planetName": { "en": "Planet Spark", "id": "Planet Kilau" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 28,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    },
+    {
+      "grade": 4,
+      "planetName": { "en": "Planet Breeze", "id": "Planet Bayu" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 30,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    },
+    {
+      "grade": 5,
+      "planetName": { "en": "Planet Prism", "id": "Planet Prisma" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 30,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    },
+    {
+      "grade": 6,
+      "planetName": { "en": "Planet Zenith", "id": "Planet Zenit" },
+      "proceduralTemplates": 27,
+      "curatedProblems": 260,
+      "academyTopics": 6,
+      "astroQuizPapers": 7,
+      "storyChapters": 3,
+      "skillCount": 32,
+      "targetEmptySkillsCount": 0,
+      "plannedLocales": ["en", "id"]
+    }
+  ]
+}

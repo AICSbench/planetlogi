@@ -12,11 +12,13 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
+    "test:e2e": "playwright test --config tests/e2e/playwright.config.ts",
     "i18n:check": "pnpm --filter @planetlogi/i18n check",
     "api:gen": "pnpm --filter @planetlogi/api-client gen",
     "clean": "turbo run clean && node -e \"require('node:fs').rmSync('node_modules', { recursive: true, force: true })\""
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3"
   }

@@ -14,7 +14,7 @@ const demoStudent: Principal = {
 describe("useAuthStore session resilience", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    useAuthStore.setState({ user: null, hydrated: false });
+    useAuthStore.setState({ user: null, hydrated: false, hydrationError: false });
   });
 
   it("advances the session generation when the account changes", () => {
@@ -38,12 +38,14 @@ describe("useAuthStore session resilience", () => {
     await useAuthStore.getState().hydrate();
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().hydrated).toBe(false);
+    expect(useAuthStore.getState().hydrationError).toBe(true);
 
     vi.spyOn(apiClient, "me").mockRejectedValue(new ApiError(401, "unauthenticated"));
     vi.spyOn(apiClient, "refresh").mockRejectedValue(new ApiError(401, "expired"));
     await useAuthStore.getState().hydrate();
     expect(useAuthStore.getState().user).toBeNull();
     expect(useAuthStore.getState().hydrated).toBe(true);
+    expect(useAuthStore.getState().hydrationError).toBe(false);
   });
 
   it("does not clear a newer setUser() when an older pending logout settles", async () => {

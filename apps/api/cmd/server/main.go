@@ -15,19 +15,23 @@ import (
 
 	"github.com/AICSbench/planetlogi/apps/api/internal/config"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/academy"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/admincms"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/assignments"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/astroquiz"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/auth"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/braingalaxy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/customization"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/dailyorbit"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/leaderboards"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/profile"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/reports"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/school"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/social"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/stories"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/streak"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/supernova"
 	"github.com/AICSbench/planetlogi/apps/api/internal/modules/training"
+	"github.com/AICSbench/planetlogi/apps/api/internal/modules/tts"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/economy"
 	"github.com/AICSbench/planetlogi/apps/api/internal/platform/state"
 	"github.com/AICSbench/planetlogi/apps/api/internal/server"
@@ -82,6 +86,10 @@ func main() {
 	customSvc := customization.NewServiceWithPG(pool, ledger)
 	socialSvc := social.NewServiceWithPG(pool, ledger)
 	lbSvc := leaderboards.NewServiceWithPG(pool, ledger)
+	brainSvc := braingalaxy.NewService(ledger)
+	schoolSvc := school.NewService()
+	cmsSvc := admincms.NewService()
+	ttsSvc := tts.NewService("https://cdn.planetlogi.com/tts")
 
 	app := server.New(server.Dependencies{
 		Config:     cfg,
@@ -103,6 +111,10 @@ func main() {
 			customization.NewHandler(customSvc, authSvc).RegisterRoutes,
 			social.NewHandler(socialSvc, authSvc).RegisterRoutes,
 			leaderboards.NewHandler(lbSvc, authSvc).RegisterRoutes,
+			braingalaxy.NewHandler(brainSvc, authSvc).RegisterRoutes,
+			school.NewHandler(schoolSvc, authSvc).RegisterRoutes,
+			admincms.NewHandler(cmsSvc, authSvc).RegisterRoutes,
+			tts.NewHandler(ttsSvc).RegisterRoutes,
 		},
 	})
 

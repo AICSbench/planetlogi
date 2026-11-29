@@ -173,6 +173,109 @@
         ],
         "type": "object"
       },
+      "Admin-cms-generator-previewResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Admin-cms-generator-previewResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "en": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
+          "id": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          }
+        },
+        "required": [
+          "en",
+          "id"
+        ],
+        "type": "object"
+      },
+      "Admin-cms-overviewResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Admin-cms-overviewResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "auditLogs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditLogEntry"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "feedback": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackTicket"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/CMSQuestion"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "templates": {
+            "items": {
+              "$ref": "#/components/schemas/CMSTemplate"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "questions",
+          "templates",
+          "feedback",
+          "auditLogs"
+        ],
+        "type": "object"
+      },
+      "Admin-cms-triage-feedbackRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Admin-cms-triage-feedbackRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object"
+      },
       "AssignmentDetail": {
         "additionalProperties": false,
         "properties": {
@@ -576,6 +679,43 @@
         ],
         "type": "object"
       },
+      "AuditLogEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "actorId",
+          "action",
+          "targetType",
+          "targetId",
+          "summary",
+          "recordedAt"
+        ],
+        "type": "object"
+      },
       "AuthOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -698,6 +838,410 @@
           "localDate",
           "claimed",
           "rewardAc"
+        ],
+        "type": "object"
+      },
+      "Brain-galaxy-enterResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Brain-galaxy-enterResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "heartbeat": {
+            "$ref": "#/components/schemas/HeartbeatResult"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/MiniGameZone"
+          }
+        },
+        "required": [
+          "zone",
+          "heartbeat"
+        ],
+        "type": "object"
+      },
+      "Brain-galaxy-heartbeatRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Brain-galaxy-heartbeatRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "elapsedSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "gameId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "gameId",
+          "elapsedSec"
+        ],
+        "type": "object"
+      },
+      "Brain-galaxy-scoreRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Brain-galaxy-scoreRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "score": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score"
+        ],
+        "type": "object"
+      },
+      "BulkAssignmentRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BulkAssignmentRecord.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "assignedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "classId",
+          "title",
+          "skillCodes",
+          "questionCount",
+          "dueDate",
+          "assignedCount",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "CMSQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CMSQuestion.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correctAnswer": {
+            "type": "string"
+          },
+          "difficulty": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hintEn": {
+            "type": "string"
+          },
+          "hintId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "solutionStepEn": {
+            "type": "string"
+          },
+          "solutionStepId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stemEn": {
+            "type": "string"
+          },
+          "stemId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "grade",
+          "skillCode",
+          "difficulty",
+          "status",
+          "stemEn",
+          "stemId",
+          "hintEn",
+          "hintId",
+          "correctAnswer",
+          "solutionStepEn",
+          "solutionStepId",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CMSQuestionDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CMSQuestionDraft.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correctAnswer": {
+            "type": "string"
+          },
+          "difficulty": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hintEn": {
+            "type": "string"
+          },
+          "hintId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "solutionStepEn": {
+            "type": "string"
+          },
+          "solutionStepId": {
+            "type": "string"
+          },
+          "stemEn": {
+            "type": "string"
+          },
+          "stemId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "grade",
+          "skillCode",
+          "difficulty",
+          "stemEn",
+          "stemId",
+          "hintEn",
+          "hintId",
+          "correctAnswer",
+          "solutionStepEn",
+          "solutionStepId"
+        ],
+        "type": "object"
+      },
+      "CMSTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "grade",
+          "skillCode"
+        ],
+        "type": "object"
+      },
+      "CSVImportReport": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CSVImportReport.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "classId": {
+            "type": "string"
+          },
+          "createdPilots": {
+            "items": {
+              "$ref": "#/components/schemas/StudentRosterItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "importedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/CSVValidationIssue"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "skippedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "totalRows": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "classId",
+          "totalRows",
+          "importedCount",
+          "skippedCount",
+          "createdPilots",
+          "issues"
+        ],
+        "type": "object"
+      },
+      "CSVValidationIssue": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "row": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "CacheMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CacheMetrics.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cacheHits": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cachedObjects": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hitRatePct": {
+            "format": "double",
+            "type": "number"
+          },
+          "totalRequests": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalRequests",
+          "cacheHits",
+          "hitRatePct",
+          "cachedObjects"
         ],
         "type": "object"
       },
@@ -883,6 +1427,59 @@
           "birthday",
           "gender",
           "avatarItemId"
+        ],
+        "type": "object"
+      },
+      "Classroom": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Classroom.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "academicYear": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentRosterItem"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "teacherId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "schoolName",
+          "name",
+          "grade",
+          "teacherId",
+          "academicYear",
+          "students"
         ],
         "type": "object"
       },
@@ -1891,6 +2488,48 @@
         ],
         "type": "object"
       },
+      "FeedbackTicket": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/FeedbackTicket.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "questionCode": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "questionCode",
+          "locale",
+          "message",
+          "status",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "GradeResult": {
         "additionalProperties": false,
         "properties": {
@@ -1967,6 +2606,37 @@
           "winnerName",
           "grade",
           "score"
+        ],
+        "type": "object"
+      },
+      "HeartbeatResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/HeartbeatResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "isLockedByTimer": {
+            "type": "boolean"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedSec": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedSec",
+          "remainingSec",
+          "isLockedByTimer"
         ],
         "type": "object"
       },
@@ -2065,6 +2735,68 @@
           "tier4To5",
           "tier1To3",
           "unplayed"
+        ],
+        "type": "object"
+      },
+      "HubStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/HubStatus.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "accountType": {
+            "type": "string"
+          },
+          "dailyCapSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "isLockedByTimer": {
+            "type": "boolean"
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "localDate": {
+            "type": "string"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "windowNotice": {
+            "type": "string"
+          },
+          "zones": {
+            "items": {
+              "$ref": "#/components/schemas/MiniGameZone"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "localDate",
+          "isOpen",
+          "windowNotice",
+          "accountType",
+          "dailyCapSec",
+          "usedSec",
+          "remainingSec",
+          "isLockedByTimer",
+          "zones"
         ],
         "type": "object"
       },
@@ -2545,6 +3277,52 @@
         "required": [
           "key",
           "label"
+        ],
+        "type": "object"
+      },
+      "MiniGameZone": {
+        "additionalProperties": false,
+        "properties": {
+          "accentColor": {
+            "type": "string"
+          },
+          "bestScore": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "description": {
+            "type": "string"
+          },
+          "entryCostAc": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "gameId": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "unlockedToday": {
+            "type": "boolean"
+          },
+          "zone": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "gameId",
+          "zone",
+          "title",
+          "description",
+          "icon",
+          "accentColor",
+          "entryCostAc",
+          "unlockedToday",
+          "bestScore"
         ],
         "type": "object"
       },
@@ -3385,6 +4163,42 @@
         ],
         "type": "object"
       },
+      "RolloverResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/RolloverResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "alreadyRan": {
+            "type": "boolean"
+          },
+          "alumniCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "promotedCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "targetYear": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "targetYear",
+          "alreadyRan",
+          "promotedCount",
+          "alumniCount"
+        ],
+        "type": "object"
+      },
       "SPBreakdown": {
         "additionalProperties": false,
         "properties": {
@@ -3440,6 +4254,46 @@
           "isPractice",
           "score",
           "recordedAt"
+        ],
+        "type": "object"
+      },
+      "ScoreSubmitResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ScoreSubmitResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "bestScore": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "gameId": {
+            "type": "string"
+          },
+          "isNewRecord": {
+            "type": "boolean"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "score": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gameId",
+          "score",
+          "bestScore",
+          "isNewRecord",
+          "remainingSec"
         ],
         "type": "object"
       },
@@ -4013,6 +4867,53 @@
         ],
         "type": "object"
       },
+      "StudentRosterItem": {
+        "additionalProperties": false,
+        "properties": {
+          "alumni": {
+            "type": "boolean"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "maskedName": {
+            "type": "string"
+          },
+          "masteryPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "starPoints": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "studentId": {
+            "type": "string"
+          },
+          "tempPassword": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "studentId",
+          "username",
+          "tempPassword",
+          "displayName",
+          "maskedName",
+          "grade",
+          "alumni",
+          "starPoints",
+          "masteryPct"
+        ],
+        "type": "object"
+      },
       "SundayMeteorResult": {
         "additionalProperties": false,
         "properties": {
@@ -4348,6 +5249,263 @@
         ],
         "type": "object"
       },
+      "SynthesizeResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SynthesizeResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "audioUrl": {
+            "type": "string"
+          },
+          "cacheControl": {
+            "type": "string"
+          },
+          "cacheHit": {
+            "type": "boolean"
+          },
+          "fallbackMode": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          },
+          "verbalized": {
+            "type": "string"
+          },
+          "voiceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "hash",
+          "locale",
+          "voiceId",
+          "verbalized",
+          "audioUrl",
+          "cacheHit",
+          "cacheControl",
+          "fallbackMode"
+        ],
+        "type": "object"
+      },
+      "Teacher-annual-rolloverRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-annual-rolloverRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "academicYear": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "academicYear"
+        ],
+        "type": "object"
+      },
+      "Teacher-bulk-assignmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-bulk-assignmentRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          },
+          "questionCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "dueDate",
+          "skillCodes",
+          "questionCount"
+        ],
+        "type": "object"
+      },
+      "Teacher-class-heatmapResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-class-heatmapResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "assignments": {
+            "items": {
+              "$ref": "#/components/schemas/BulkAssignmentRecord"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TopicHeatmapCell"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "cells",
+          "assignments"
+        ],
+        "type": "object"
+      },
+      "Teacher-create-classRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-create-classRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schoolName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolName",
+          "name",
+          "grade"
+        ],
+        "type": "object"
+      },
+      "Teacher-import-csvRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-import-csvRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "csvContent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "csvContent"
+        ],
+        "type": "object"
+      },
+      "Teacher-list-classesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Teacher-list-classesResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/Classroom"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "classes"
+        ],
+        "type": "object"
+      },
+      "TopicHeatmapCell": {
+        "additionalProperties": false,
+        "properties": {
+          "avgMasteryPct": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "strongCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "weakCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skillCode",
+          "skillName",
+          "avgMasteryPct",
+          "weakCount",
+          "strongCount"
+        ],
+        "type": "object"
+      },
       "TopicSummary": {
         "additionalProperties": false,
         "properties": {
@@ -4554,6 +5712,34 @@
         "required": [
           "result",
           "session"
+        ],
+        "type": "object"
+      },
+      "Tts-synthesizeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Tts-synthesizeRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "locale": {
+            "default": "en",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "locale"
         ],
         "type": "object"
       },
@@ -5119,6 +6305,336 @@
         "summary": "List Space Academy topics with Star Scroll progress",
         "tags": [
           "SpaceAcademy"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/feedback/{id}": {
+      "patch": {
+        "operationId": "admin-cms-triage-feedback",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Admin-cms-triage-feedbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackTicket"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Update student feedback ticket status (writes audit log)",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/generator/preview": {
+      "get": {
+        "operationId": "admin-cms-generator-preview",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "templateCode",
+            "schema": {
+              "default": "g1_add_within_20",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "seed",
+            "schema": {
+              "default": 42,
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin-cms-generator-previewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Test a procedural mathengine template side-by-side in EN and ID",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/overview": {
+      "get": {
+        "operationId": "admin-cms-overview",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Admin-cms-overviewResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get CMS questions, generator templates, student feedback queue, and audit logs",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/questions": {
+      "post": {
+        "operationId": "admin-cms-save-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CMSQuestionDraft"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CMSQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create or update a bilingual EN/ID draft question (writes audit log)",
+        "tags": [
+          "AdminCMS"
+        ]
+      }
+    },
+    "/api/v1/admin/cms/questions/{id}/publish": {
+      "post": {
+        "operationId": "admin-cms-publish-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CMSQuestion"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Validate both EN \u0026 ID payloads via mathengine and publish question",
+        "tags": [
+          "AdminCMS"
         ]
       }
     },
@@ -6394,6 +7910,266 @@
         "summary": "Claim Daily Bonus Gift (+2 Astro Coins, idempotent once per day)",
         "tags": [
           "Events"
+        ]
+      }
+    },
+    "/api/v1/brain-galaxy/games/{gameId}/enter": {
+      "post": {
+        "operationId": "brain-galaxy-enter",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "gameId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Brain-galaxy-enterResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Enter a Brain Galaxy mini-game (deducts 1 AC once per game per day)",
+        "tags": [
+          "BrainGalaxy"
+        ]
+      }
+    },
+    "/api/v1/brain-galaxy/games/{gameId}/score": {
+      "post": {
+        "operationId": "brain-galaxy-score",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "gameId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Brain-galaxy-scoreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreSubmitResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Submit Brain Galaxy mini-game high score",
+        "tags": [
+          "BrainGalaxy"
+        ]
+      }
+    },
+    "/api/v1/brain-galaxy/heartbeat": {
+      "post": {
+        "operationId": "brain-galaxy-heartbeat",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Brain-galaxy-heartbeatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeartbeatResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Server-authoritative 25-minute healthy play timer heartbeat",
+        "tags": [
+          "BrainGalaxy"
+        ]
+      }
+    },
+    "/api/v1/brain-galaxy/hub": {
+      "get": {
+        "operationId": "brain-galaxy-hub",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HubStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get Brain Galaxy 5-zone map, operating window, and authoritative 25-min timer status",
+        "tags": [
+          "BrainGalaxy"
         ]
       }
     },
@@ -8783,6 +10559,350 @@
         ]
       }
     },
+    "/api/v1/teacher/classes": {
+      "get": {
+        "operationId": "teacher-list-classes",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Teacher-list-classesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List classrooms scoped strictly to the authenticated teacher",
+        "tags": [
+          "Teacher"
+        ]
+      },
+      "post": {
+        "operationId": "teacher-create-class",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Teacher-create-classRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Classroom"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a new classroom",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/assignments": {
+      "post": {
+        "operationId": "teacher-bulk-assignment",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Teacher-bulk-assignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkAssignmentRecord"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a class-wide bulk math revision assignment",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/heatmap": {
+      "get": {
+        "operationId": "teacher-class-heatmap",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Teacher-class-heatmapResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get class proficiency heatmap \u0026 weak-topic drilldown",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/classes/{classId}/import-csv": {
+      "post": {
+        "operationId": "teacher-import-csv",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "classId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Teacher-import-csvRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CSVImportReport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Bulk import students from CSV with validation report \u0026 login credentials",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
+    "/api/v1/teacher/rollover": {
+      "post": {
+        "operationId": "teacher-annual-rollover",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Teacher-annual-rolloverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RolloverResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Run idempotent annual automatic grade promotion (P1-\u003eP2..P6-\u003eAlumni)",
+        "tags": [
+          "Teacher"
+        ]
+      }
+    },
     "/api/v1/training/curricula": {
       "get": {
         "operationId": "training-curricula",
@@ -9118,6 +11238,85 @@
         "summary": "List skills for a curriculum and grade with High Score stars and Proficiency %",
         "tags": [
           "Training"
+        ]
+      }
+    },
+    "/api/v1/tts/metrics": {
+      "get": {
+        "operationId": "tts-metrics",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheMetrics"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Inspect TTS CDN content-hash cache hit rate",
+        "tags": [
+          "TTS"
+        ]
+      }
+    },
+    "/api/v1/tts/synthesize": {
+      "post": {
+        "operationId": "tts-synthesize",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tts-synthesizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SynthesizeResult"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Synthesize child-friendly EN/ID neural TTS with SHA-256 CDN caching \u0026 math verbalization",
+        "tags": [
+          "TTS"
         ]
       }
     }
