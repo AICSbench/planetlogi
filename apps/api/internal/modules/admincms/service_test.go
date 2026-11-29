@@ -53,6 +53,19 @@ func TestInvalidFeedbackStatusDoesNotResolve(t *testing.T) {
 	}
 }
 
+func TestGeneratedQuestionIDDoesNotOverwriteExplicitID(t *testing.T) {
+	svc := NewService()
+	svc.SaveQuestion("editor", CMSQuestion{ID: "cms-q-13", Code: "existing"})
+	created := svc.SaveQuestion("editor", CMSQuestion{Code: "new"})
+	if created.ID == "cms-q-13" {
+		t.Fatal("generated ID overwrote existing question")
+	}
+	questions := svc.ListQuestions()
+	if len(questions) != 3 || questions[1].Code != "existing" {
+		t.Fatalf("existing question lost: %+v", questions)
+	}
+}
+
 func TestPublishRequiresNumericAnswer(t *testing.T) {
 	for _, tc := range []struct {
 		answer string

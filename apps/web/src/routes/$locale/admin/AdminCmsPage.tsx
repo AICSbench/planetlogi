@@ -105,7 +105,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       </div>
 
       {tab === "editor" ? (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <fieldset disabled={saveMut.isPending || publishMut.isPending} className="grid min-w-0 gap-6 lg:grid-cols-2">
           <GalaxyCard className="space-y-4">
             <div className="grid grid-cols-3 gap-2">
               <label className="text-xs font-bold text-slate-300">
@@ -229,7 +229,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
               ))}
             </div>
           </GalaxyCard>
-        </div>
+        </fieldset>
       ) : null}
 
       {tab === "generator" ? (

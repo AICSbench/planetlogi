@@ -163,8 +163,13 @@ func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
 		q.Difficulty = 2
 	}
 	if q.ID == "" {
-		s.seq++
-		q.ID = fmt.Sprintf("cms-q-%d", s.seq+10)
+		for {
+			s.seq++
+			q.ID = fmt.Sprintf("cms-q-%d", s.seq+10)
+			if _, exists := s.questions[q.ID]; !exists {
+				break
+			}
+		}
 		q.Status = "DRAFT"
 		s.qOrder = append([]string{q.ID}, s.qOrder...)
 	} else if existing, ok := s.questions[q.ID]; ok {
