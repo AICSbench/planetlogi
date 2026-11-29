@@ -1276,9 +1276,12 @@ export function createApiClient(baseUrl: string) {
       }>("/api/v1/admin/cms/overview");
     },
     saveCmsQuestion(q: CMSQuestion) {
+      const { id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn, hintId,
+        correctAnswer, solutionStepEn, solutionStepId } = q;
       return request<CMSQuestion>("/api/v1/admin/cms/questions", {
         method: "POST",
-        body: JSON.stringify(q),
+        body: JSON.stringify({ id, code, grade, skillCode, difficulty, stemEn, stemId, hintEn,
+          hintId, correctAnswer, solutionStepEn, solutionStepId }),
       });
     },
     publishCmsQuestion(id: string) {

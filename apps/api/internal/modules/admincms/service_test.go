@@ -34,6 +34,13 @@ func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
 	if len(logs) < 3 || logs[0].Action != "PUBLISH_QUESTION" {
 		t.Fatalf("expected PUBLISH_QUESTION audit log entry, got %+v", logs)
 	}
+	pub.StemID = ""
+	if saved := svc.SaveQuestion("editor-1", pub); saved.Status != "DRAFT" {
+		t.Fatalf("editing a published question must require republishing: %+v", saved)
+	}
+	if _, err := svc.PublishQuestion("editor-1", pub.ID); err != ErrBilingualRequired {
+		t.Fatalf("edited question must be validated again: %v", err)
+	}
 }
 
 func TestReleaseCandidateCorpusManifestCompleteness(t *testing.T) {

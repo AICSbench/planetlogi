@@ -420,6 +420,13 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated findings and demo account/school scoping need follow-up)*
+  - **Depends On**: `P4-BE-01`, `P4-FE-01`
+  - **Spec**: `docs/02-features-student-portal.md`, `docs/05-gamification-social-and-safety.md`
+  - **Scope**: Brain Galaxy, teacher and CMS PR review fixes and corresponding tests.
+  - **Acceptance Criteria**: Applicable fixes verified; unresolved security and integration limitations explicitly reported.
+  - **Partial handoff**: Added server role gates, default operating hours, stable browser heartbeat and CMS draft/overview fixes. Chromium with mocked API sent a heartbeat; Go race tests/vet and pnpm i18n, typecheck, lint, tests and build passed. PostgreSQL integration and E2E remain unverified. School admin access is denied until school scoping exists; real demo teacher identity is not linked to the synthetic roster. Parent/school policies, durable timers, rollover correctness and other review findings remain open.
+
 - [x] **PR6-BUDDY-ACCESSIBLE-NAME** — Localize the Astro Buddy fallback accessible name. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:27Z)*
   - **Depends On**: `P3-BE-03`, `P0-03`
   - **Spec**: `docs/02-features-student-portal.md` §12.2; `docs/07-i18n-multilanguage-architecture.md`

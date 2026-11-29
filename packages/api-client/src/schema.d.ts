@@ -1609,7 +1609,7 @@ export interface components {
             auditLogs: components["schemas"]["AuditLogEntry"][] | null;
             feedback: components["schemas"]["FeedbackTicket"][] | null;
             questions: components["schemas"]["CMSQuestion"][] | null;
-            templates: components["schemas"]["TemplateMeta"][] | null;
+            templates: components["schemas"]["CMSTemplate"][] | null;
         };
         "Admin-cms-triage-feedbackRequest": {
             /**
@@ -1894,6 +1894,34 @@ export interface components {
             stemId: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        CMSQuestionDraft: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CMSQuestionDraft.json
+             */
+            readonly $schema?: string;
+            code: string;
+            correctAnswer: string;
+            /** Format: int64 */
+            difficulty: number;
+            /** Format: int64 */
+            grade: number;
+            hintEn: string;
+            hintId: string;
+            id?: string;
+            skillCode: string;
+            solutionStepEn: string;
+            solutionStepId: string;
+            stemEn: string;
+            stemId: string;
+        };
+        CMSTemplate: {
+            code: string;
+            /** Format: int64 */
+            grade: number;
+            skillCode: string;
         };
         CSVImportReport: {
             /**
@@ -2581,10 +2609,6 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["LiveFeedItem"][] | null;
-        };
-        LocaleText: {
-            en: string;
-            id: string;
         };
         LoginInputBody: {
             /**
@@ -3352,19 +3376,6 @@ export interface components {
             readonly $schema?: string;
             classes: components["schemas"]["Classroom"][] | null;
         };
-        TemplateMeta: {
-            Code: string;
-            CurriculumCode: string;
-            /** Format: int64 */
-            Difficulty: number;
-            /** Format: int64 */
-            Grade: number;
-            HeuristicCode: string;
-            HeuristicName: components["schemas"]["LocaleText"];
-            InputType: string;
-            SkillCode: string;
-            SkillName: components["schemas"]["LocaleText"];
-        };
         TopicHeatmapCell: {
             /** Format: int64 */
             avgMasteryPct: number;
@@ -3728,11 +3739,15 @@ export interface operations {
     "admin-cms-triage-feedback": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -3766,9 +3781,13 @@ export interface operations {
                 templateCode?: string;
                 seed?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3795,9 +3814,13 @@ export interface operations {
     "admin-cms-overview": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -3824,13 +3847,17 @@ export interface operations {
     "admin-cms-save-question": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CMSQuestion"];
+                "application/json": components["schemas"]["CMSQuestionDraft"];
             };
         };
         responses: {
@@ -3857,11 +3884,15 @@ export interface operations {
     "admin-cms-publish-question": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 id: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4601,12 +4632,18 @@ export interface operations {
     };
     "brain-galaxy-enter": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 gameId: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -4632,12 +4669,18 @@ export interface operations {
     };
     "brain-galaxy-score": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 gameId: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -4667,10 +4710,16 @@ export interface operations {
     };
     "brain-galaxy-heartbeat": {
         parameters: {
-            query?: never;
-            header?: never;
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6236,9 +6285,13 @@ export interface operations {
     "teacher-create-class": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6269,11 +6322,15 @@ export interface operations {
     "teacher-bulk-assignment": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 classId: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6304,11 +6361,15 @@ export interface operations {
     "teacher-class-heatmap": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 classId: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody?: never;
         responses: {
@@ -6335,11 +6396,15 @@ export interface operations {
     "teacher-import-csv": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path: {
                 classId: string;
             };
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {
@@ -6370,9 +6435,13 @@ export interface operations {
     "teacher-annual-rollover": {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string;
+            };
             path?: never;
-            cookie?: never;
+            cookie?: {
+                pl_access?: string;
+            };
         };
         requestBody: {
             content: {

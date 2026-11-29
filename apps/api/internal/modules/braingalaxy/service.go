@@ -24,34 +24,34 @@ const (
 )
 
 var (
-	ErrBrainGalaxyClosed   = errors.New("brain galaxy is outside operating hours")
-	ErrDailyLimitReached   = errors.New("daily 25-minute healthy play limit reached")
-	ErrGameNotFound        = errors.New("brain galaxy mini-game not found")
-	ErrEntryNotPaid        = errors.New("game entry not unlocked for today")
+	ErrBrainGalaxyClosed = errors.New("brain galaxy is outside operating hours")
+	ErrDailyLimitReached = errors.New("daily 25-minute healthy play limit reached")
+	ErrGameNotFound      = errors.New("brain galaxy mini-game not found")
+	ErrEntryNotPaid      = errors.New("game entry not unlocked for today")
 )
 
 type MiniGameZone struct {
-	GameID         string `json:"gameId"`
-	Zone           string `json:"zone"` // MEMORY | FLEXIBILITY | SPEED | PROBLEM_SOLVING | ADVENTURE
-	Title          string `json:"title"`
-	Description    string `json:"description"`
-	Icon           string `json:"icon"`
-	AccentColor    string `json:"accentColor"`
-	EntryCostAC    int64  `json:"entryCostAc"`
-	UnlockedToday  bool   `json:"unlockedToday"`
-	BestScore      int    `json:"bestScore"`
+	GameID        string `json:"gameId"`
+	Zone          string `json:"zone"` // MEMORY | FLEXIBILITY | SPEED | PROBLEM_SOLVING | ADVENTURE
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	Icon          string `json:"icon"`
+	AccentColor   string `json:"accentColor"`
+	EntryCostAC   int64  `json:"entryCostAc"`
+	UnlockedToday bool   `json:"unlockedToday"`
+	BestScore     int    `json:"bestScore"`
 }
 
 type HubStatus struct {
-	LocalDate        string         `json:"localDate"`
-	IsOpen           bool           `json:"isOpen"`
-	WindowNotice     string         `json:"windowNotice"`
-	AccountType      string         `json:"accountType"` // SCHOOL | INDIVIDUAL
-	DailyCapSec      int            `json:"dailyCapSec"`
-	UsedSec          int            `json:"usedSec"`
-	RemainingSec     int            `json:"remainingSec"`
-	IsLockedByTimer  bool           `json:"isLockedByTimer"`
-	Zones            []MiniGameZone `json:"zones"`
+	LocalDate       string         `json:"localDate"`
+	IsOpen          bool           `json:"isOpen"`
+	WindowNotice    string         `json:"windowNotice"`
+	AccountType     string         `json:"accountType"` // SCHOOL | INDIVIDUAL
+	DailyCapSec     int            `json:"dailyCapSec"`
+	UsedSec         int            `json:"usedSec"`
+	RemainingSec    int            `json:"remainingSec"`
+	IsLockedByTimer bool           `json:"isLockedByTimer"`
+	Zones           []MiniGameZone `json:"zones"`
 }
 
 type HeartbeatResult struct {
@@ -76,9 +76,9 @@ type ParentLimitConfig struct {
 }
 
 type sessionTracker struct {
-	usedSec       int
-	lastBeatAt    time.Time
-	activeGameID  string
+	usedSec      int
+	lastBeatAt   time.Time
+	activeGameID string
 }
 
 type gameMeta struct {
@@ -111,7 +111,7 @@ func NewService(ledger economy.Ledger) *Service {
 		enteredGames: make(map[string]bool),
 		highScores:   make(map[string]int),
 		nowClock:     time.Now,
-		enforceHours: false, // pilot-friendly default; tests & production toggle via SetEnforceHours(true)
+		enforceHours: true,
 	}
 }
 
@@ -340,8 +340,8 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID string) (
 }
 
 // Heartbeat advances the authoritative server-side 25-minute daily timer using the SERVER clock only.
-// Client-submitted elapsed seconds are ignored or treated strictly as a floor if positive, so browser clock tampering cannot extend play.
-func (s *Service) Heartbeat(studentID, tz, gameID string, clientHintSec int) (HeartbeatResult, error) {
+// Client-submitted elapsed seconds are ignored; only server time advances the timer.
+func (s *Service) Heartbeat(studentID, tz, gameID string, _ int) (HeartbeatResult, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -361,15 +361,6 @@ func (s *Service) Heartbeat(studentID, tz, gameID string, clientHintSec int) (He
 			deltaSec = 120
 		}
 	}
-	// Never allow negative or clock-rollback tampering to shrink usedSec;
-	// if server delta is 0 (rapid ping), advance by bounded positive clientHintSec (0..60) if provided.
-	if deltaSec <= 0 && clientHintSec > 0 {
-		if clientHintSec > 60 {
-			clientHintSec = 60
-		}
-		deltaSec = clientHintSec
-	}
-
 	tr.usedSec += deltaSec
 	if tr.usedSec > capSec {
 		tr.usedSec = capSec
@@ -439,28 +430,35 @@ type authIn struct {
 	Authorization string `header:"Authorization"`
 	Locale        string `query:"locale" default:"en"`
 }
+type AuthIn = authIn
 
-func (h *Handler) resolve(ctx context.Context, in authIn) (string, string, string) {
-	id, tz := "demo-pilot1", "Asia/Jakarta"
-	if h.authSvc != nil {
-		tok := in.CookieAccess
-		if tok == "" && len(in.Authorization) > 7 {
-			tok = in.Authorization[7:]
+func (h *Handler) resolve(ctx context.Context, in authIn) (string, string, string, error) {
+	tok := in.CookieAccess
+	if tok == "" && strings.HasPrefix(strings.ToLower(in.Authorization), "bearer ") {
+		tok = strings.TrimSpace(in.Authorization[7:])
+	}
+	if h.authSvc == nil || tok == "" {
+		return "", "", "", huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return "", "", "", huma.Error401Unauthorized("authentication required")
 		}
-		if tok != "" {
-			if p, err := h.authSvc.ResolvePrincipal(ctx, tok); err == nil {
-				id = p.ID
-				if p.Timezone != "" {
-					tz = p.Timezone
-				}
-			}
-		}
+		return "", "", "", err
+	}
+	if p.Role != auth.RoleStudent {
+		return "", "", "", huma.Error403Forbidden("student account required")
+	}
+	tz := p.Timezone
+	if tz == "" {
+		tz = auth.DefaultTimezone
 	}
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
 	}
-	return id, tz, locale
+	return p.ID, tz, locale, nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -471,7 +469,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get Brain Galaxy 5-zone map, operating window, and authoritative 25-min timer status",
 		Tags:        []string{"BrainGalaxy"},
 	}, func(ctx context.Context, in *authIn) (*struct{ Body HubStatus }, error) {
-		id, tz, locale := h.resolve(ctx, *in)
+		id, tz, locale, err := h.resolve(ctx, *in)
+		if err != nil {
+			return nil, err
+		}
 		return &struct{ Body HubStatus }{Body: h.svc.GetHub(id, tz, locale)}, nil
 	})
 
@@ -482,7 +483,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Enter a Brain Galaxy mini-game (deducts 1 AC once per game per day)",
 		Tags:        []string{"BrainGalaxy"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		GameID string `path:"gameId"`
 	}) (*struct {
 		Body struct {
@@ -490,7 +491,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Heartbeat HeartbeatResult `json:"heartbeat"`
 		}
 	}, error) {
-		id, tz, _ := h.resolve(ctx, in.authIn)
+		id, tz, _, err := h.resolve(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		zone, hb, err := h.svc.EnterGame(ctx, id, tz, in.GameID)
 		if err != nil {
 			if errors.Is(err, ErrBrainGalaxyClosed) || errors.Is(err, ErrDailyLimitReached) {
@@ -519,13 +523,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Server-authoritative 25-minute healthy play timer heartbeat",
 		Tags:        []string{"BrainGalaxy"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			GameID     string `json:"gameId"`
 			ElapsedSec int    `json:"elapsedSec"`
 		}
 	}) (*struct{ Body HeartbeatResult }, error) {
-		id, tz, _ := h.resolve(ctx, in.authIn)
+		id, tz, _, err := h.resolve(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		hb, err := h.svc.Heartbeat(id, tz, in.Body.GameID, in.Body.ElapsedSec)
 		if err != nil && !errors.Is(err, ErrDailyLimitReached) {
 			return nil, huma.Error403Forbidden(err.Error())
@@ -540,13 +547,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Submit Brain Galaxy mini-game high score",
 		Tags:        []string{"BrainGalaxy"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		GameID string `path:"gameId"`
 		Body   struct {
 			Score int `json:"score"`
 		}
 	}) (*struct{ Body ScoreSubmitResult }, error) {
-		id, tz, _ := h.resolve(ctx, in.authIn)
+		id, tz, _, err := h.resolve(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		res, err := h.svc.SubmitScore(id, tz, in.GameID, in.Body.Score)
 		if err != nil {
 			return nil, huma.Error403Forbidden(err.Error())

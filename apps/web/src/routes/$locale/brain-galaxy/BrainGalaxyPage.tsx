@@ -85,6 +85,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       }
     },
   });
+  const sendHeartbeat = heartbeatMut.mutate;
 
   const submitScoreMut = useMutation({
     mutationFn: () => apiClient.submitBrainGalaxyScore(activeGame!.gameId, score),
@@ -112,13 +113,13 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       });
     }, 1000);
     const beat = window.setInterval(() => {
-      heartbeatMut.mutate({ gameId: activeGame.gameId, elapsedSec: 10 });
+      sendHeartbeat({ gameId: activeGame.gameId, elapsedSec: 10 });
     }, 10000);
     return () => {
       window.clearInterval(tick);
       window.clearInterval(beat);
     };
-  }, [activeGame, timerLocked, heartbeatMut]);
+  }, [activeGame, timerLocked, sendHeartbeat]);
 
   // Memory card tap
   function handleMemoryTap(card: MemoryCard) {

@@ -12,7 +12,6 @@ func TestBrainGalaxyNoDoubleChargeAnd25MinServerLock(t *testing.T) {
 	ctx := context.Background()
 	ledger := economy.NewMemoryLedger(economy.Wallet{StudentID: "stu-bg", AstroCoins: 10})
 	svc := NewService(ledger)
-	svc.SetEnforceHours(true)
 
 	// 10:00 Asia/Jakarta (03:00 UTC) -> open for both school & individual
 	now := time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC)
@@ -27,6 +26,10 @@ func TestBrainGalaxyNoDoubleChargeAnd25MinServerLock(t *testing.T) {
 	_, _, err = svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs")
 	if err != nil {
 		t.Fatalf("second EnterGame failed: %v", err)
+	}
+	hb, err := svc.Heartbeat("stu-bg", "Asia/Jakarta", "orbit-pairs", 60)
+	if err != nil || hb.UsedSec != 0 {
+		t.Fatalf("client hint must not advance server time: hb=%+v err=%v", hb, err)
 	}
 	probe, _ := ledger.Apply(ctx, economy.MutationRequest{
 		StudentID:      "stu-bg",

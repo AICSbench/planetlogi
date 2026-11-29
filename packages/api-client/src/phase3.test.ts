@@ -62,4 +62,19 @@ describe("Phase 3 API client", () => {
       expect.objectContaining({ method: "POST", credentials: "include" })
     );
   });
+
+  it("saves a CMS draft without server-owned fields", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
+    await client.saveCmsQuestion({
+      id: "q1", status: "PUBLISHED", updatedAt: "2026-01-01T00:00:00Z",
+      code: "q", grade: 3, skillCode: "s", difficulty: 2,
+      stemEn: "one", stemId: "satu", hintEn: "", hintId: "",
+      correctAnswer: "1", solutionStepEn: "", solutionStepId: "",
+    });
+    const body = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body));
+    expect(body).toMatchObject({ id: "q1", stemEn: "one", stemId: "satu" });
+    expect(body).not.toHaveProperty("status");
+    expect(body).not.toHaveProperty("updatedAt");
+  });
 });

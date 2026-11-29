@@ -52,6 +52,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const publishMut = useMutation({
     mutationFn: async () => {
       const saved = await apiClient.saveCmsQuestion(draft);
+      setDraft(saved);
       return apiClient.publishCmsQuestion(saved.id!);
     },
     onSuccess: (pub) => {

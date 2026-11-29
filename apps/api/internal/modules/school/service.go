@@ -50,12 +50,12 @@ type CSVValidationIssue struct {
 }
 
 type CSVImportReport struct {
-	ClassID        string               `json:"classId"`
-	TotalRows      int                  `json:"totalRows"`
-	ImportedCount  int                  `json:"importedCount"`
-	SkippedCount   int                  `json:"skippedCount"`
-	CreatedPilots  []StudentRosterItem  `json:"createdPilots"`
-	Issues         []CSVValidationIssue `json:"issues"`
+	ClassID       string               `json:"classId"`
+	TotalRows     int                  `json:"totalRows"`
+	ImportedCount int                  `json:"importedCount"`
+	SkippedCount  int                  `json:"skippedCount"`
+	CreatedPilots []StudentRosterItem  `json:"createdPilots"`
+	Issues        []CSVValidationIssue `json:"issues"`
 }
 
 type TopicHeatmapCell struct {
@@ -149,7 +149,7 @@ func (s *Service) ListClasses(teacherID, role string) []Classroom {
 	for _, cls := range s.classes {
 		if s.canAccessLocked(teacherID, role, cls) {
 			cp := *cls
-			cp.Students = append([]StudentRosterItem(nil), cls.Students...)
+			cp.Students = append([]StudentRosterItem{}, cls.Students...)
 			out = append(out, cp)
 		}
 	}
@@ -322,7 +322,7 @@ func (s *Service) ListBulkAssignments(teacherID, role, classID string) ([]BulkAs
 	if !s.canAccessLocked(teacherID, role, cls) {
 		return nil, ErrForbiddenClass
 	}
-	return append([]BulkAssignmentRecord(nil), s.assignments[classID]...), nil
+	return append([]BulkAssignmentRecord{}, s.assignments[classID]...), nil
 }
 
 // RunAnnualPromotion performs an idempotent academic year rollover (e.g., July 1): P1->P2...P5->P6, P6->Alumni.
@@ -374,23 +374,29 @@ type authIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 }
+type AuthIn = authIn
 
-func (h *Handler) resolveTeacher(ctx context.Context, in authIn) (string, string) {
-	if h.authSvc != nil {
-		tok := in.CookieAccess
-		if tok == "" && len(in.Authorization) > 7 {
-			tok = in.Authorization[7:]
-		}
-		if tok != "" {
-			if p, err := h.authSvc.ResolvePrincipal(ctx, tok); err == nil {
-				if p.Role == "TEACHER" || p.Role == "SCHOOL_ADMIN" || p.Role == "ADMIN" {
-					return p.ID, string(p.Role)
-				}
-			}
-		}
+func (h *Handler) resolveTeacher(ctx context.Context, in authIn) (string, string, error) {
+	tok := in.CookieAccess
+	if tok == "" && strings.HasPrefix(strings.ToLower(in.Authorization), "bearer ") {
+		tok = strings.TrimSpace(in.Authorization[7:])
 	}
-	// Pilot demo teacher fallback so Teacher Portal works seamlessly out of the box
-	return "teacher-1", "TEACHER"
+	if h.authSvc == nil || tok == "" {
+		return "", "", huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return "", "", huma.Error401Unauthorized("authentication required")
+		}
+		return "", "", err
+	}
+	// School admins have no school association in this in-memory service.
+	// Deny them until access can be scoped rather than grant cross-school access.
+	if p.Role != auth.RoleTeacher && p.Role != auth.RoleAdmin {
+		return "", "", huma.Error403Forbidden("teacher or admin required")
+	}
+	return p.ID, string(p.Role), nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -405,7 +411,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Classes []Classroom `json:"classes"`
 		}
 	}, error) {
-		tid, role := h.resolveTeacher(ctx, *in)
+		tid, role, err := h.resolveTeacher(ctx, *in)
+		if err != nil {
+			return nil, err
+		}
 		out := &struct {
 			Body struct {
 				Classes []Classroom `json:"classes"`
@@ -422,14 +431,17 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Create a new classroom",
 		Tags:        []string{"Teacher"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		Body struct {
 			SchoolName string `json:"schoolName"`
 			Name       string `json:"name"`
 			Grade      int    `json:"grade"`
 		}
 	}) (*struct{ Body Classroom }, error) {
-		tid, _ := h.resolveTeacher(ctx, in.authIn)
+		tid, _, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		return &struct{ Body Classroom }{Body: h.svc.CreateClass(tid, in.Body.SchoolName, in.Body.Name, in.Body.Grade)}, nil
 	})
 
@@ -440,13 +452,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Bulk import students from CSV with validation report & login credentials",
 		Tags:        []string{"Teacher"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		ClassID string `path:"classId"`
 		Body    struct {
 			CSVContent string `json:"csvContent"`
 		}
 	}) (*struct{ Body CSVImportReport }, error) {
-		tid, role := h.resolveTeacher(ctx, in.authIn)
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		rep, err := h.svc.ImportCSV(tid, role, in.ClassID, in.Body.CSVContent)
 		if err != nil {
 			if errors.Is(err, ErrForbiddenClass) {
@@ -464,7 +479,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get class proficiency heatmap & weak-topic drilldown",
 		Tags:        []string{"Teacher"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		ClassID string `path:"classId"`
 	}) (*struct {
 		Body struct {
@@ -472,7 +487,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Assignments []BulkAssignmentRecord `json:"assignments"`
 		}
 	}, error) {
-		tid, role := h.resolveTeacher(ctx, in.authIn)
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		cells, err := h.svc.GetClassHeatmap(tid, role, in.ClassID)
 		if err != nil {
 			return nil, huma.Error403Forbidden(err.Error())
@@ -496,7 +514,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Create a class-wide bulk math revision assignment",
 		Tags:        []string{"Teacher"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		ClassID string `path:"classId"`
 		Body    struct {
 			Title         string   `json:"title"`
@@ -505,7 +523,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			QuestionCount int      `json:"questionCount"`
 		}
 	}) (*struct{ Body BulkAssignmentRecord }, error) {
-		tid, role := h.resolveTeacher(ctx, in.authIn)
+		tid, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		rec, err := h.svc.CreateBulkAssignment(tid, role, in.ClassID, in.Body.Title, in.Body.DueDate, in.Body.SkillCodes, in.Body.QuestionCount)
 		if err != nil {
 			return nil, huma.Error403Forbidden(err.Error())
@@ -519,11 +540,19 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/teacher/rollover",
 		Summary:     "Run idempotent annual automatic grade promotion (P1->P2..P6->Alumni)",
 		Tags:        []string{"Teacher"},
-	}, func(_ context.Context, in *struct {
+	}, func(ctx context.Context, in *struct {
+		AuthIn
 		Body struct {
 			AcademicYear int `json:"academicYear"`
 		}
 	}) (*struct{ Body RolloverResult }, error) {
+		_, role, err := h.resolveTeacher(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		if role != string(auth.RoleAdmin) {
+			return nil, huma.Error403Forbidden("admin required")
+		}
 		yr := in.Body.AcademicYear
 		if yr < 2026 {
 			yr = 2027

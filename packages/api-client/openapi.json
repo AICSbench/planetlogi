@@ -239,7 +239,7 @@
           },
           "templates": {
             "items": {
-              "$ref": "#/components/schemas/TemplateMeta"
+              "$ref": "#/components/schemas/CMSTemplate"
             },
             "type": [
               "array",
@@ -1045,6 +1045,93 @@
           "solutionStepEn",
           "solutionStepId",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "CMSQuestionDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CMSQuestionDraft.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correctAnswer": {
+            "type": "string"
+          },
+          "difficulty": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "hintEn": {
+            "type": "string"
+          },
+          "hintId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "skillCode": {
+            "type": "string"
+          },
+          "solutionStepEn": {
+            "type": "string"
+          },
+          "solutionStepId": {
+            "type": "string"
+          },
+          "stemEn": {
+            "type": "string"
+          },
+          "stemId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "grade",
+          "skillCode",
+          "difficulty",
+          "stemEn",
+          "stemId",
+          "hintEn",
+          "hintId",
+          "correctAnswer",
+          "solutionStepEn",
+          "solutionStepId"
+        ],
+        "type": "object"
+      },
+      "CMSTemplate": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "grade": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "skillCode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "grade",
+          "skillCode"
         ],
         "type": "object"
       },
@@ -3124,22 +3211,6 @@
         },
         "required": [
           "items"
-        ],
-        "type": "object"
-      },
-      "LocaleText": {
-        "additionalProperties": false,
-        "properties": {
-          "en": {
-            "type": "string"
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "en",
-          "id"
         ],
         "type": "object"
       },
@@ -5404,52 +5475,6 @@
         ],
         "type": "object"
       },
-      "TemplateMeta": {
-        "additionalProperties": false,
-        "properties": {
-          "Code": {
-            "type": "string"
-          },
-          "CurriculumCode": {
-            "type": "string"
-          },
-          "Difficulty": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "Grade": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "HeuristicCode": {
-            "type": "string"
-          },
-          "HeuristicName": {
-            "$ref": "#/components/schemas/LocaleText"
-          },
-          "InputType": {
-            "type": "string"
-          },
-          "SkillCode": {
-            "type": "string"
-          },
-          "SkillName": {
-            "$ref": "#/components/schemas/LocaleText"
-          }
-        },
-        "required": [
-          "Code",
-          "Grade",
-          "SkillCode",
-          "SkillName",
-          "CurriculumCode",
-          "Difficulty",
-          "HeuristicCode",
-          "HeuristicName",
-          "InputType"
-        ],
-        "type": "object"
-      },
       "TopicHeatmapCell": {
         "additionalProperties": false,
         "properties": {
@@ -6288,6 +6313,20 @@
         "operationId": "admin-cms-triage-feedback",
         "parameters": [
           {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "id",
             "required": true,
@@ -6339,6 +6378,20 @@
         "operationId": "admin-cms-generator-preview",
         "parameters": [
           {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "explode": false,
             "in": "query",
             "name": "templateCode",
@@ -6389,6 +6442,22 @@
     "/api/v1/admin/cms/overview": {
       "get": {
         "operationId": "admin-cms-overview",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -6420,11 +6489,27 @@
     "/api/v1/admin/cms/questions": {
       "post": {
         "operationId": "admin-cms-save-question",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CMSQuestion"
+                "$ref": "#/components/schemas/CMSQuestionDraft"
               }
             }
           },
@@ -6462,6 +6547,20 @@
       "post": {
         "operationId": "admin-cms-publish-question",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "id",
@@ -7779,6 +7878,29 @@
         "operationId": "brain-galaxy-enter",
         "parameters": [
           {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "gameId",
             "required": true,
@@ -7819,6 +7941,29 @@
       "post": {
         "operationId": "brain-galaxy-score",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "gameId",
@@ -7869,6 +8014,31 @@
     "/api/v1/brain-galaxy/heartbeat": {
       "post": {
         "operationId": "brain-galaxy-heartbeat",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10397,6 +10567,22 @@
       },
       "post": {
         "operationId": "teacher-create-class",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -10439,6 +10625,20 @@
       "post": {
         "operationId": "teacher-bulk-assignment",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "classId",
@@ -10491,6 +10691,20 @@
         "operationId": "teacher-class-heatmap",
         "parameters": [
           {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "in": "path",
             "name": "classId",
             "required": true,
@@ -10531,6 +10745,20 @@
       "post": {
         "operationId": "teacher-import-csv",
         "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "classId",
@@ -10581,6 +10809,22 @@
     "/api/v1/teacher/rollover": {
       "post": {
         "operationId": "teacher-annual-rollover",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

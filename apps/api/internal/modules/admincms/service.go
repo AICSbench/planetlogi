@@ -39,6 +39,27 @@ type CMSQuestion struct {
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
+type CMSQuestionDraft struct {
+	ID             string `json:"id,omitempty"`
+	Code           string `json:"code"`
+	Grade          int    `json:"grade"`
+	SkillCode      string `json:"skillCode"`
+	Difficulty     int    `json:"difficulty"`
+	StemEN         string `json:"stemEn"`
+	StemID         string `json:"stemId"`
+	HintEN         string `json:"hintEn"`
+	HintID         string `json:"hintId"`
+	CorrectAnswer  string `json:"correctAnswer"`
+	SolutionStepEN string `json:"solutionStepEn"`
+	SolutionStepID string `json:"solutionStepId"`
+}
+
+type CMSTemplate struct {
+	Code      string `json:"code"`
+	Grade     int    `json:"grade"`
+	SkillCode string `json:"skillCode"`
+}
+
 type FeedbackTicket struct {
 	ID           string    `json:"id"`
 	QuestionCode string    `json:"questionCode"`
@@ -147,6 +168,9 @@ func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
 		s.qOrder = append([]string{q.ID}, s.qOrder...)
 	} else if existing, ok := s.questions[q.ID]; ok {
 		q.Status = existing.Status
+		if q.Status == "PUBLISHED" {
+			q.Status = "DRAFT"
+		}
 	} else {
 		q.Status = "DRAFT"
 		s.qOrder = append([]string{q.ID}, s.qOrder...)
@@ -251,20 +275,27 @@ type authIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 }
+type AuthIn = authIn
 
-func (h *Handler) resolveActor(ctx context.Context, in authIn) string {
-	if h.authSvc != nil {
-		tok := in.CookieAccess
-		if tok == "" && len(in.Authorization) > 7 {
-			tok = in.Authorization[7:]
-		}
-		if tok != "" {
-			if p, err := h.authSvc.ResolvePrincipal(ctx, tok); err == nil {
-				return p.ID
-			}
-		}
+func (h *Handler) resolveActor(ctx context.Context, in authIn) (string, error) {
+	tok := in.CookieAccess
+	if tok == "" && strings.HasPrefix(strings.ToLower(in.Authorization), "bearer ") {
+		tok = strings.TrimSpace(in.Authorization[7:])
 	}
-	return "admin-editor-1"
+	if h.authSvc == nil || tok == "" {
+		return "", huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return "", huma.Error401Unauthorized("authentication required")
+		}
+		return "", err
+	}
+	if p.Role != auth.RoleAdmin && p.Role != auth.RoleContentEditor {
+		return "", huma.Error403Forbidden("content editor or admin required")
+	}
+	return p.ID, nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -274,25 +305,30 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/overview",
 		Summary:     "Get CMS questions, generator templates, student feedback queue, and audit logs",
 		Tags:        []string{"AdminCMS"},
-	}, func(_ context.Context, _ *struct{}) (*struct {
+	}, func(ctx context.Context, in *authIn) (*struct {
 		Body struct {
-			Questions []CMSQuestion             `json:"questions"`
-			Templates []mathengine.TemplateMeta `json:"templates"`
-			Feedback  []FeedbackTicket          `json:"feedback"`
-			AuditLogs []AuditLogEntry           `json:"auditLogs"`
+			Questions []CMSQuestion    `json:"questions"`
+			Templates []CMSTemplate    `json:"templates"`
+			Feedback  []FeedbackTicket `json:"feedback"`
+			AuditLogs []AuditLogEntry  `json:"auditLogs"`
 		}
 	}, error) {
+		if _, err := h.resolveActor(ctx, *in); err != nil {
+			return nil, err
+		}
 		out := &struct {
 			Body struct {
-				Questions []CMSQuestion             `json:"questions"`
-				Templates []mathengine.TemplateMeta `json:"templates"`
-				Feedback  []FeedbackTicket          `json:"feedback"`
-				AuditLogs []AuditLogEntry           `json:"auditLogs"`
+				Questions []CMSQuestion    `json:"questions"`
+				Templates []CMSTemplate    `json:"templates"`
+				Feedback  []FeedbackTicket `json:"feedback"`
+				AuditLogs []AuditLogEntry  `json:"auditLogs"`
 			}
 		}{}
-		allTpls := make([]mathengine.TemplateMeta, 0)
+		allTpls := make([]CMSTemplate, 0)
 		for g := 1; g <= 6; g++ {
-			allTpls = append(allTpls, mathengine.TemplatesForGrade(g)...)
+			for _, tpl := range mathengine.TemplatesForGrade(g) {
+				allTpls = append(allTpls, CMSTemplate{Code: tpl.Code, Grade: tpl.Grade, SkillCode: tpl.SkillCode})
+			}
 		}
 		out.Body.Questions = h.svc.ListQuestions()
 		out.Body.Templates = allTpls
@@ -308,11 +344,18 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Create or update a bilingual EN/ID draft question (writes audit log)",
 		Tags:        []string{"AdminCMS"},
 	}, func(ctx context.Context, in *struct {
-		authIn
-		Body CMSQuestion
+		AuthIn
+		Body CMSQuestionDraft
 	}) (*struct{ Body CMSQuestion }, error) {
-		actor := h.resolveActor(ctx, in.authIn)
-		return &struct{ Body CMSQuestion }{Body: h.svc.SaveQuestion(actor, in.Body)}, nil
+		actor, err := h.resolveActor(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		d := in.Body
+		q := CMSQuestion{ID: d.ID, Code: d.Code, Grade: d.Grade, SkillCode: d.SkillCode, Difficulty: d.Difficulty,
+			StemEN: d.StemEN, StemID: d.StemID, HintEN: d.HintEN, HintID: d.HintID,
+			CorrectAnswer: d.CorrectAnswer, SolutionStepEN: d.SolutionStepEN, SolutionStepID: d.SolutionStepID}
+		return &struct{ Body CMSQuestion }{Body: h.svc.SaveQuestion(actor, q)}, nil
 	})
 
 	huma.Register(api, huma.Operation{
@@ -322,10 +365,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Validate both EN & ID payloads via mathengine and publish question",
 		Tags:        []string{"AdminCMS"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		ID string `path:"id"`
 	}) (*struct{ Body CMSQuestion }, error) {
-		actor := h.resolveActor(ctx, in.authIn)
+		actor, err := h.resolveActor(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		q, err := h.svc.PublishQuestion(actor, in.ID)
 		if err != nil {
 			if errors.Is(err, ErrBilingualRequired) {
@@ -342,7 +388,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/generator/preview",
 		Summary:     "Test a procedural mathengine template side-by-side in EN and ID",
 		Tags:        []string{"AdminCMS"},
-	}, func(_ context.Context, in *struct {
+	}, func(ctx context.Context, in *struct {
+		AuthIn
 		TemplateCode string `query:"templateCode" default:"g1_add_within_20"`
 		Seed         int64  `query:"seed" default:"42"`
 	}) (*struct {
@@ -351,6 +398,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			ID mathengine.RenderedQuestion `json:"id"`
 		}
 	}, error) {
+		if _, err := h.resolveActor(ctx, in.AuthIn); err != nil {
+			return nil, err
+		}
 		enQ, idQ, err := h.svc.PreviewGenerator(in.TemplateCode, in.Seed)
 		if err != nil {
 			return nil, huma.Error404NotFound(err.Error())
@@ -373,13 +423,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Update student feedback ticket status (writes audit log)",
 		Tags:        []string{"AdminCMS"},
 	}, func(ctx context.Context, in *struct {
-		authIn
+		AuthIn
 		ID   string `path:"id"`
 		Body struct {
 			Status string `json:"status"`
 		}
 	}) (*struct{ Body FeedbackTicket }, error) {
-		actor := h.resolveActor(ctx, in.authIn)
+		actor, err := h.resolveActor(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
 		f, err := h.svc.UpdateFeedbackStatus(actor, in.ID, in.Body.Status)
 		if err != nil {
 			return nil, huma.Error404NotFound(err.Error())
