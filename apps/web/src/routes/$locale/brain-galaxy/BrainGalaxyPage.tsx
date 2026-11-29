@@ -27,8 +27,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const qc = useQueryClient();
 
   const [activeGame, setActiveGame] = useState<MiniGameZone | null>(null);
-  const [remainingSec, setRemainingSec] = useState(1500);
-  const [timerLocked, setTimerLocked] = useState(false);
+  const [remainingSecOverride, setRemainingSec] = useState<number | null>(null);
+  const [timerLockedOverride, setTimerLocked] = useState<boolean | null>(null);
   const [score, setScore] = useState(0);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
@@ -48,12 +48,8 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getBrainGalaxyHub(locale),
   });
 
-  useEffect(() => {
-    if (hubQuery.data) {
-      setRemainingSec(hubQuery.data.remainingSec);
-      setTimerLocked(hubQuery.data.isLockedByTimer);
-    }
-  }, [hubQuery.data]);
+  const remainingSec = remainingSecOverride ?? hubQuery.data?.remainingSec ?? 1500;
+  const timerLocked = timerLockedOverride ?? hubQuery.data?.isLockedByTimer ?? false;
 
   const enterMut = useMutation({
     mutationFn: (gameId: string) => apiClient.enterBrainGalaxyGame(gameId, locale),
@@ -107,11 +103,12 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     if (!activeGame || timerLocked) return;
     const tick = window.setInterval(() => {
       setRemainingSec((r) => {
-        if (r <= 1) {
+        const cur = r ?? 1500;
+        if (cur <= 1) {
           setTimerLocked(true);
           return 0;
         }
-        return r - 1;
+        return cur - 1;
       });
     }, 1000);
     const beat = window.setInterval(() => {
