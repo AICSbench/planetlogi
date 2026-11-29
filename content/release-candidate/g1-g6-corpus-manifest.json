@@ -2,12 +2,13 @@
   "version": "1.0.0-rc1",
   "brand": "PlanetLogi",
   "scope": "Grades 1-6 Elementary Mathematics (Bilingual EN & ID)",
+  "status": "Unverified planning targets; counts and locale coverage are not evidence of delivered content or QA sign-off.",
   "totalProceduralTemplates": 162,
   "totalCuratedProblems": 1560,
   "spaceAcademyTopics": 36,
   "astroQuizPapers": 42,
   "planetStoryArcs": 6,
-  "bilingualQaSignedOff": true,
+  "bilingualQaSignedOff": false,
   "grades": [
     {
       "grade": 1,

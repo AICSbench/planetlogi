@@ -5,6 +5,7 @@ import (
 	"encoding/csv"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -204,11 +205,23 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 		return CSVImportReport{}, ErrForbiddenClass
 	}
 
-	r := csv.NewReader(strings.NewReader(strings.TrimSpace(csvContent)))
+	r := csv.NewReader(strings.NewReader(csvContent))
 	r.FieldsPerRecord = -1
-	rows, err := r.ReadAll()
-	if err != nil {
-		return CSVImportReport{}, fmt.Errorf("invalid csv format: %w", err)
+	type csvRow struct {
+		fields []string
+		line   int
+	}
+	var rows []csvRow
+	for {
+		fields, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return CSVImportReport{}, fmt.Errorf("invalid csv format: %w", err)
+		}
+		line, _ := r.FieldPos(0)
+		rows = append(rows, csvRow{fields: fields, line: line})
 	}
 
 	report := CSVImportReport{
@@ -217,8 +230,8 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 		Issues:        make([]CSVValidationIssue, 0),
 	}
 
-	for idx, row := range rows {
-		rowNum := idx + 1
+	for idx, record := range rows {
+		row, rowNum := record.fields, record.line
 		if len(row) == 0 {
 			continue
 		}

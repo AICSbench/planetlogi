@@ -200,7 +200,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
           <Lock className="mx-auto h-10 w-10 text-amber-300" />
           <h1 className="text-2xl font-extrabold text-white">{t("timerExpiredTitle")}</h1>
           <p className="text-sm text-slate-300">{t("timerExpiredBody")}</p>
-          <GalaxyButton onClick={() => setActiveGame(null)}>{t("backToIsland")}</GalaxyButton>
+          <GalaxyButton onClick={() => { setPendingScore({ gameId: activeGame.gameId, score }); setActiveGame(null); }}>{t("backToIsland")}</GalaxyButton>
         </GalaxyCard>
       </div>
     );

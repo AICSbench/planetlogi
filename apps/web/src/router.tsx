@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import {
+  Navigate,
   Outlet,
   createRootRoute,
   createRoute,
@@ -77,6 +78,14 @@ function ShellLayout() {
       <Outlet />
     </TopNavShell>
   );
+}
+
+function RoleGate({ locale, roles, children }: { locale: Locale; roles: string[]; children: React.ReactNode }) {
+  const { user, hydrated } = useAuthStore();
+  if (!hydrated) return null;
+  if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+  if (!roles.includes(user.role)) return <Navigate to="/$locale/dashboard" params={{ locale }} />;
+  return children;
 }
 
 function FeaturePlaceholderRoute() {
@@ -323,7 +332,8 @@ const brainGalaxyRoute = createRoute({
   path: "/brain-galaxy",
   component: function BrainGalaxyRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/brain-galaxy" });
-    return <BrainGalaxyPage locale={normalizeLocale(locale)} />;
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["STUDENT"]}><BrainGalaxyPage locale={normalized} /></RoleGate>;
   },
 });
 
@@ -332,7 +342,8 @@ const teacherRoute = createRoute({
   path: "/teacher",
   component: function TeacherRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/teacher" });
-    return <TeacherPortalPage locale={normalizeLocale(locale)} />;
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["TEACHER", "ADMIN"]}><TeacherPortalPage locale={normalized} /></RoleGate>;
   },
 });
 
@@ -341,7 +352,8 @@ const adminRoute = createRoute({
   path: "/admin",
   component: function AdminRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/admin" });
-    return <AdminCmsPage locale={normalizeLocale(locale)} />;
+    const normalized = normalizeLocale(locale);
+    return <RoleGate locale={normalized} roles={["ADMIN", "CONTENT_EDITOR"]}><AdminCmsPage locale={normalized} /></RoleGate>;
   },
 });
 

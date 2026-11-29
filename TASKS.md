@@ -350,7 +350,7 @@
   - **Scope**: `apps/web/src/routes/$locale/admin/` — Side-by-side `en` / `id` Question Authoring editor with live Question Player preview, Generator parameter tester, Story/Lesson uploader, Event scheduler, and Student Feedback triage queue.
   - **Acceptance Criteria**: Content editors can author, preview in both languages, and publish a new question without developer intervention.
 
-- [x] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual) *(Owner: agent-qa-1 | Done: 2026-11-27T02:04Z)*
+- [!] **P4-QA-01** `[QA]` Expand Automated E2E Test Suite (All 4 Portals, Bilingual) *(Owner: agent-qa-1 | Blocked: existing specs do not verify all portal workflows or establish cross-browser CI acceptance)*
   - **Depends On**: `P4-GAME-01`, `P4-FE-02`, `P4-FE-03`
   - **Spec**: `docs/08-technical-architecture-and-database.md` §7
   - **Scope**: `tests/e2e/` — Playwright specs covering Student (Daily Orbit, Training, Academy, Stories, AstroQuiz, Duels, Brain Galaxy), Parent (Custom Assignment, OTP Settings), Teacher (CSV Import, Bulk Task), and Admin CMS in both `en` and `id`.
@@ -362,7 +362,7 @@
   - **Scope**: `apps/api/internal/modules/tts/` — Child-friendly neural TTS synthesis with SHA-256 content hash caching in object storage (S3/R2) + CDN headers, fallback to Web Speech API, math-expression verbalizer (`3/4` → "three quarters" / "tiga per empat").
   - **Acceptance Criteria**: Repeated TTS requests hit CDN cache (`>95%` hit rate); math operators and fractions read naturally in both English and Indonesian.
 
-- [x] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate) *(Owner: agent-content-1 | Done: 2026-11-27T02:04Z)*
+- [!] **P4-CNT-01** `[CONTENT]` Expand Full G1–G6 Bilingual Content Library (Release Candidate) *(Owner: agent-content-1 | Blocked: corpus targets and bilingual QA sign-off are not substantiated by the checked-in sources)*
   - **Depends On**: `P4-FE-03`, `P1-CNT-02`, `P2-CNT-01`, `P2-CNT-02`
   - **Spec**: `docs/09-business-roadmap-and-operations.md` §1
   - **Scope**: `content/` — Complete target launch corpus: 150+ procedural templates + 1,500+ curated word/HOTS problems, 30+ Space Academy topics, 36+ AstroQuiz papers, 6 Planet Story Opening + Chapter 1–2 arcs in `en` & `id`.
@@ -420,7 +420,9 @@
 
 ## Section 7 — Handoff & Activity Log
 
-- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated easy findings in issue #22 need implementation and verification; difficult integration issues remain open)*
+> Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
+
+- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated findings and difficult integration issues need further verification and implementation)*
   - **Depends On**: `P4-BE-01`, `P4-FE-01`
   - **Spec**: `docs/02-features-student-portal.md`, `docs/05-gamification-social-and-safety.md`
   - **Scope**: Brain Galaxy, teacher and CMS PR review fixes and corresponding tests.
@@ -430,6 +432,7 @@
   - **CMS follow-up**: Generated IDs skip existing explicit IDs; editor controls are disabled while saving or publishing to prevent local edits and overlapping actions. Focused CMS race tests and vet, web checks and i18n parity passed; Chromium mock checked disabled controls during a pending save. Cross-client concurrency and persistence remain open.
   - **Further follow-up**: Recheck closed game hub for reopening; protect date/range hyphens and partial decimal fractions in TTS; add CMS new draft and error states, teacher demo disclosure and error states. Go race/vet/build and pnpm checks passed; browser used mock data for game/CMS, no database or real E2E. More easy items remain: teacher skill mapping, CSV row issues, localization, game day reset and tests; difficult durable/integration work remains in #18–#21.
   - **Latest follow-up**: Preserved unsaved score on closure for retry, refreshed local-date timer overrides, showed localized CSV row issues and teacher labels, localized decimal/color indicators, and addressed four new review comments. Go CMS race/vet and web/i18n checks passed; browser mock tested score submission, daily reset, initial closed reopening and errors. Score retry is not guaranteed across midnight; PostgreSQL/seed and real E2E remain unverified. Skill mapping tracked as P1 bug in #20.
+  - **Review follow-up**: Added role gates for Brain Galaxy, teacher and CMS, preserved score on timer expiry, reported physical CSV lines, labeled corpus figures as unverified planning targets and corrected QA task status. Playwright runner declared; three Chromium mock regression tests passed, along with Go race/vet/build and pnpm checks including i18n. Full cross-browser/real-backend E2E, seed and PostgreSQL remain unverified.
 
 - [x] **PR6-BUDDY-ACCESSIBLE-NAME** — Localize the Astro Buddy fallback accessible name. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:27Z)*
   - **Depends On**: `P3-BE-03`, `P0-03`

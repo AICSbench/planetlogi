@@ -92,7 +92,8 @@ func TestPublishRequiresNumericAnswer(t *testing.T) {
 	}
 }
 
-func TestReleaseCandidateCorpusManifestCompleteness(t *testing.T) {
+// This checks the shape of planning targets, not the existence or QA of content.
+func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "..", "..", "content", "release-candidate", "g1-g6-corpus-manifest.json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -116,7 +117,7 @@ func TestReleaseCandidateCorpusManifestCompleteness(t *testing.T) {
 	}
 	if manifest.TotalProceduralTemplates < 150 || manifest.TotalCuratedProblems < 1500 ||
 		manifest.SpaceAcademyTopics < 30 || manifest.AstroQuizPapers < 36 || manifest.PlanetStoryArcs < 6 {
-		t.Fatalf("RC corpus targets not met: %+v", manifest)
+		t.Fatalf("RC planning targets are below the roadmap: %+v", manifest)
 	}
 	if len(manifest.Grades) != 6 {
 		t.Fatalf("expected 6 grades (G1-G6), got %d", len(manifest.Grades))
