@@ -207,6 +207,7 @@ func (s *Service) ImportCSV(teacherID, role, classID, csvContent string) (CSVImp
 
 	r := csv.NewReader(strings.NewReader(csvContent))
 	r.FieldsPerRecord = -1
+	r.TrimLeadingSpace = true
 	type csvRow struct {
 		fields []string
 		line   int

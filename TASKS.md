@@ -422,7 +422,7 @@
 
 > Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
 
-- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: remaining validated findings and difficult integration issues need further verification and implementation)*
+- [!] **PR17-MVP-FIX** `[BE/FE]` Address validated easy PR #17 demo defects *(Owner: agent-pr17-fix | Blocked: timer reconciliation and remaining integration issues require further design and verification)*
   - **Depends On**: `P4-BE-01`, `P4-FE-01`
   - **Spec**: `docs/02-features-student-portal.md`, `docs/05-gamification-social-and-safety.md`
   - **Scope**: Brain Galaxy, teacher and CMS PR review fixes and corresponding tests.
@@ -433,6 +433,7 @@
   - **Further follow-up**: Recheck closed game hub for reopening; protect date/range hyphens and partial decimal fractions in TTS; add CMS new draft and error states, teacher demo disclosure and error states. Go race/vet/build and pnpm checks passed; browser used mock data for game/CMS, no database or real E2E. More easy items remain: teacher skill mapping, CSV row issues, localization, game day reset and tests; difficult durable/integration work remains in #18–#21.
   - **Latest follow-up**: Preserved unsaved score on closure for retry, refreshed local-date timer overrides, showed localized CSV row issues and teacher labels, localized decimal/color indicators, and addressed four new review comments. Go CMS race/vet and web/i18n checks passed; browser mock tested score submission, daily reset, initial closed reopening and errors. Score retry is not guaranteed across midnight; PostgreSQL/seed and real E2E remain unverified. Skill mapping tracked as P1 bug in #20.
   - **Review follow-up**: Added role gates for Brain Galaxy, teacher and CMS, preserved score on timer expiry, reported physical CSV lines, labeled corpus figures as unverified planning targets and corrected QA task status. Playwright runner declared; three Chromium mock regression tests passed, along with Go race/vet/build and pnpm checks including i18n. Full cross-browser/real-backend E2E, seed and PostgreSQL remain unverified.
+  - **Further review**: Initial session network failures show a localized retry without bypassing role checks; CSV accepts whitespace before quoted fields while preserving physical line numbers; manifest locale fields now say planned, not verified. Four Chromium mock regression tests, pnpm checks and Go race/vet/build passed. Final heartbeat at local expiry remains part of timer reconciliation issue #18; database and real E2E remain unverified.
 
 - [x] **PR6-BUDDY-ACCESSIBLE-NAME** — Localize the Astro Buddy fallback accessible name. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:27Z)*
   - **Depends On**: `P3-BE-03`, `P0-03`

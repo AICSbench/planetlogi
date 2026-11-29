@@ -1,5 +1,19 @@
 import { expect, test } from "@playwright/test";
 
+test("session network failure offers a retry without bypassing the role gate", async ({ page }) => {
+  let attempts = 0;
+  await page.route("**/api/v1/auth/me", (route) => {
+    attempts++;
+    if (attempts <= 2) return route.abort();
+    return route.fulfill({ json: { user: { id: "teacher-1", role: "TEACHER", displayName: "Teacher", preferredLocale: "en", timezone: "UTC" } } });
+  });
+  await page.goto("/en/teacher");
+  await expect(page.getByRole("alert").filter({ hasText: "Could not check your session" })).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("combobox").first()).toBeVisible();
+  await expect(page).toHaveURL(/\/en\/teacher$/);
+});
+
 test("role gates wait for the session and redirect unauthorized users", async ({ page }) => {
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
     id: "student", role: "STUDENT", displayName: "Pilot", preferredLocale: "en", timezone: "UTC",

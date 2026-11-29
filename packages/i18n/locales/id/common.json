@@ -1,5 +1,7 @@
 {
   "brand": "PlanetLogi",
+  "sessionError": "Sesi tidak dapat diperiksa. Periksa koneksimu dan coba lagi.",
+  "sessionRetry": "Coba lagi",
   "tagline": "Petualangan Matematika Galaksi untuk SD Kelas 1–6",
   "nav": {
     "home": "Beranda",

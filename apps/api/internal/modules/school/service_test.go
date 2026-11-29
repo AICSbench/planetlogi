@@ -38,7 +38,7 @@ func TestTeacherRBACAnd500StudentCSVImport(t *testing.T) {
 
 func TestImportCSVReportsPhysicalStartLines(t *testing.T) {
 	svc := NewService()
-	report, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", "\ndisplay_name,grade\n\n\"Long\nName\",3\nX,3\nInvalid,9\n")
+	report, err := svc.ImportCSV("teacher-1", "TEACHER", "cls-3a", "\ndisplay_name,grade\n\n  \"Long\nName\",3\nX,3\nInvalid,9\n")
 	if err != nil {
 		t.Fatal(err)
 	}

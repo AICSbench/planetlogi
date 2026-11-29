@@ -1,6 +1,8 @@
 {
   "brand": "PlanetLogi",
   "tagline": "Cosmic Math Adventures for Grades 1–6",
+  "sessionError": "Could not check your session. Check your connection and try again.",
+  "sessionRetry": "Try again",
   "nav": {
     "home": "Home",
     "report": "Report",

@@ -9,7 +9,7 @@ import {
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
-import { GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
@@ -81,7 +81,9 @@ function ShellLayout() {
 }
 
 function RoleGate({ locale, roles, children }: { locale: Locale; roles: string[]; children: React.ReactNode }) {
-  const { user, hydrated } = useAuthStore();
+  const { user, hydrated, hydrationError, hydrate } = useAuthStore();
+  const { t } = useTranslation("common");
+  if (!hydrated && hydrationError) return <GalaxyCard className="mx-auto max-w-xl space-y-4"><p role="alert">{t("sessionError")}</p><GalaxyButton onClick={() => void hydrate()}>{t("sessionRetry")}</GalaxyButton></GalaxyCard>;
   if (!hydrated) return null;
   if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
   if (!roles.includes(user.role)) return <Navigate to="/$locale/dashboard" params={{ locale }} />;

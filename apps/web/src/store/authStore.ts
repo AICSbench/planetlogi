@@ -14,6 +14,7 @@ export function isUnauthenticatedError(err: unknown): boolean {
 interface AuthState {
   user: Principal | null;
   hydrated: boolean;
+  hydrationError: boolean;
   setUser: (user: Principal | null) => void;
   hydrate: () => Promise<void>;
   logout: () => Promise<void>;
@@ -46,23 +47,25 @@ export function currentSessionGeneration(): number {
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   hydrated: false,
+  hydrationError: false,
   setUser: (user) => {
     sessionGeneration += 1;
     clearIfAccountChanged(get().user, user);
-    set({ user, hydrated: true });
+    set({ user, hydrated: true, hydrationError: false });
   },
   hydrate: async () => {
     const gen = ++sessionGeneration;
+    set({ hydrationError: false });
     try {
       const res = await apiClient.me();
       if (gen === sessionGeneration) {
         clearIfAccountChanged(get().user, res.user);
-        set({ user: res.user, hydrated: true });
+        set({ user: res.user, hydrated: true, hydrationError: false });
       }
     } catch (meErr) {
       if (!isUnauthenticatedError(meErr)) {
-        if (gen === sessionGeneration && get().user !== null) {
-          set({ hydrated: true });
+        if (gen === sessionGeneration) {
+          set(get().user !== null ? { hydrated: true } : { hydrationError: true });
         }
         return;
       }
@@ -70,15 +73,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const refreshed = await apiClient.refresh();
         if (gen === sessionGeneration) {
           clearIfAccountChanged(get().user, refreshed.user);
-          set({ user: refreshed.user, hydrated: true });
+          set({ user: refreshed.user, hydrated: true, hydrationError: false });
         }
       } catch (refreshErr) {
         if (gen !== sessionGeneration) return;
         if (isUnauthenticatedError(refreshErr)) {
           clearIfAccountChanged(get().user, null);
-          set({ user: null, hydrated: true });
+          set({ user: null, hydrated: true, hydrationError: false });
         } else if (get().user !== null) {
           set({ hydrated: true });
+        } else {
+          set({ hydrationError: true });
         }
       }
     }
@@ -92,7 +97,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
     if (gen === sessionGeneration) {
       queryClient.clear();
-      set({ user: null, hydrated: true });
+      set({ user: null, hydrated: true, hydrationError: false });
     }
   },
 }));

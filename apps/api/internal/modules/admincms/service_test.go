@@ -109,7 +109,7 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 			Grade      int      `json:"grade"`
 			SkillCount int      `json:"skillCount"`
 			EmptyCount int      `json:"emptySkillsCount"`
-			Locales    []string `json:"verifiedLocales"`
+			Locales    []string `json:"plannedLocales"`
 		} `json:"grades"`
 	}
 	if err := json.Unmarshal(raw, &manifest); err != nil {

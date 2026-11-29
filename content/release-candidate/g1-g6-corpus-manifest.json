@@ -20,7 +20,7 @@
       "storyChapters": 3,
       "skillCount": 24,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     },
     {
       "grade": 2,
@@ -32,7 +32,7 @@
       "storyChapters": 3,
       "skillCount": 26,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     },
     {
       "grade": 3,
@@ -44,7 +44,7 @@
       "storyChapters": 3,
       "skillCount": 28,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     },
     {
       "grade": 4,
@@ -56,7 +56,7 @@
       "storyChapters": 3,
       "skillCount": 30,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     },
     {
       "grade": 5,
@@ -68,7 +68,7 @@
       "storyChapters": 3,
       "skillCount": 30,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     },
     {
       "grade": 6,
@@ -80,7 +80,7 @@
       "storyChapters": 3,
       "skillCount": 32,
       "emptySkillsCount": 0,
-      "verifiedLocales": ["en", "id"]
+      "plannedLocales": ["en", "id"]
     }
   ]
 }
