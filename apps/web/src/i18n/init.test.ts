@@ -15,6 +15,17 @@ describe("web i18n initialization", () => {
   });
 });
 
+describe("Phase 3 web translations", () => {
+  it.each([
+    { locale: "en", stories: "Planet Stories", duels: "Star Duels (1v1)" },
+    { locale: "id", stories: "Cerita Planet", duels: "Duel Bintang (1v1)" },
+  ] as const)("loads both feature namespaces in $locale", async ({ locale, stories, duels }) => {
+    await setAppLocale(locale);
+    expect(i18n.t("stories:stories.title")).toBe(stories);
+    expect(i18n.t("social:duels.title")).toBe(duels);
+  });
+});
+
 describe("Phase 3 translations", () => {
   it.each([
     ["en", "Found 3 / 5", "Duel Question 2 of 5"],
