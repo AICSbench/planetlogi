@@ -18,8 +18,9 @@ import (
 
 var (
 	ErrQuestionNotFound  = errors.New("cms question not found")
-	ErrBilingualRequired = errors.New("publishing requires non-empty EN and ID stems, answer, and valid mathengine grade check")
+	ErrBilingualRequired = errors.New("publishing requires non-empty EN and ID stems and a valid numeric or fraction answer")
 	ErrFeedbackNotFound  = errors.New("feedback item not found")
+	ErrFeedbackStatus    = errors.New("invalid feedback status")
 )
 
 type CMSQuestion struct {
@@ -185,7 +186,7 @@ func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
 	return cp
 }
 
-// PublishQuestion validates BOTH EN & ID payloads and runs mathengine.Grade equivalence check before publishing.
+// PublishQuestion checks the bilingual stems and answer format, not mathematical correctness.
 func (s *Service) PublishQuestion(actorID, id string) (CMSQuestion, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -196,7 +197,7 @@ func (s *Service) PublishQuestion(actorID, id string) (CMSQuestion, error) {
 	if strings.TrimSpace(q.StemEN) == "" || strings.TrimSpace(q.StemID) == "" || strings.TrimSpace(q.CorrectAnswer) == "" {
 		return CMSQuestion{}, ErrBilingualRequired
 	}
-	// Validate answer parses & self-grades cleanly through internal/mathengine
+	// Fraction equivalence requires both answers to parse as numbers or fractions.
 	prob := mathengine.GeneratedProblem{
 		Question: mathengine.RenderedQuestion{
 			ID:        q.ID,
@@ -207,6 +208,7 @@ func (s *Service) PublishQuestion(actorID, id string) (CMSQuestion, error) {
 		Solution: mathengine.WorkedSolution{
 			CorrectAnswers: map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)},
 		},
+		GradingStrategy: "fraction_equiv",
 	}
 	if !mathengine.Grade(prob, map[string]string{"answer": strings.TrimSpace(q.CorrectAnswer)}).IsCorrect {
 		return CMSQuestion{}, ErrBilingualRequired
@@ -247,7 +249,7 @@ func (s *Service) UpdateFeedbackStatus(actorID, id, status string) (FeedbackTick
 	}
 	status = strings.ToUpper(strings.TrimSpace(status))
 	if status != "OPEN" && status != "IN_REVIEW" && status != "RESOLVED" {
-		status = "RESOLVED"
+		return FeedbackTicket{}, ErrFeedbackStatus
 	}
 	f.Status = status
 	s.appendAuditLocked(actorID, "TRIAGE_FEEDBACK", "FEEDBACK", f.ID, fmt.Sprintf("Marked ticket %s as %s", f.ID, status))
@@ -435,6 +437,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		f, err := h.svc.UpdateFeedbackStatus(actor, in.ID, in.Body.Status)
 		if err != nil {
+			if errors.Is(err, ErrFeedbackStatus) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
 			return nil, huma.Error404NotFound(err.Error())
 		}
 		return &struct{ Body FeedbackTicket }{Body: f}, nil

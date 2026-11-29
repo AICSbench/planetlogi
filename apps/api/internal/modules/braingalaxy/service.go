@@ -267,7 +267,7 @@ func (s *Service) GetHub(studentID, tz, locale string) HubStatus {
 	}
 }
 
-func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID string) (MiniGameZone, HeartbeatResult, error) {
+func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID, locale string) (MiniGameZone, HeartbeatResult, error) {
 	s.mu.Lock()
 	var found *gameMeta
 	for i := range s.games {
@@ -328,8 +328,8 @@ func (s *Service) EnterGame(ctx context.Context, studentID, tz, gameID string) (
 	zone := MiniGameZone{
 		GameID:        found.id,
 		Zone:          found.zone,
-		Title:         found.title.EN,
-		Description:   found.description.EN,
+		Title:         found.title.For(locale),
+		Description:   found.description.For(locale),
 		Icon:          found.icon,
 		AccentColor:   found.accentColor,
 		EntryCostAC:   GameEntryCostAC,
@@ -355,17 +355,22 @@ func (s *Service) Heartbeat(studentID, tz, gameID string, _ int) (HeartbeatResul
 	tr := s.getTrackerLocked(studentID, eval.LocalDate)
 	deltaSec := 0
 	if !tr.lastBeatAt.IsZero() && now.After(tr.lastBeatAt) {
-		deltaSec = int(now.Sub(tr.lastBeatAt).Seconds())
-		if deltaSec > 120 {
+		elapsed := now.Sub(tr.lastBeatAt)
+		deltaSec = int(elapsed / time.Second)
+		if elapsed > 120*time.Second {
 			// Cap idle gaps to 120s per heartbeat burst if tab slept
 			deltaSec = 120
+			tr.lastBeatAt = now
+		} else {
+			tr.lastBeatAt = tr.lastBeatAt.Add(time.Duration(deltaSec) * time.Second)
 		}
+	} else if tr.lastBeatAt.IsZero() {
+		tr.lastBeatAt = now
 	}
 	tr.usedSec += deltaSec
 	if tr.usedSec > capSec {
 		tr.usedSec = capSec
 	}
-	tr.lastBeatAt = now
 	tr.activeGameID = gameID
 
 	rem := capSec - tr.usedSec
@@ -491,11 +496,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Heartbeat HeartbeatResult `json:"heartbeat"`
 		}
 	}, error) {
-		id, tz, _, err := h.resolve(ctx, in.AuthIn)
+		id, tz, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
 		}
-		zone, hb, err := h.svc.EnterGame(ctx, id, tz, in.GameID)
+		zone, hb, err := h.svc.EnterGame(ctx, id, tz, in.GameID, locale)
 		if err != nil {
 			if errors.Is(err, ErrBrainGalaxyClosed) || errors.Is(err, ErrDailyLimitReached) {
 				return nil, huma.Error403Forbidden(err.Error())
@@ -503,7 +508,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, economy.ErrInsufficientFunds) {
 				return nil, huma.Error400BadRequest("insufficient Astro Coins (1 AC required)")
 			}
-			return nil, huma.Error404NotFound(err.Error())
+			if errors.Is(err, ErrGameNotFound) {
+				return nil, huma.Error404NotFound("brain galaxy mini-game not found")
+			}
+			return nil, huma.Error500InternalServerError("unable to enter game")
 		}
 		out := &struct {
 			Body struct {

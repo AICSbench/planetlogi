@@ -33,12 +33,15 @@ type CacheMetrics struct {
 }
 
 type Service struct {
-	mu           sync.Mutex
-	cdnBaseURL   string
-	cache        map[string]SynthesizeResult
-	totalReq     int64
-	cacheHits    int64
+	mu         sync.Mutex
+	cdnBaseURL string
+	cache      map[string]SynthesizeResult
+	cacheOrder []string
+	totalReq   int64
+	cacheHits  int64
 }
+
+const maxCachedObjects = 1024
 
 func NewService(cdnBaseURL string) *Service {
 	if cdnBaseURL == "" {
@@ -53,11 +56,24 @@ func NewService(cdnBaseURL string) *Service {
 var (
 	fractionRe = regexp.MustCompile(`\b(\d+)\s*/\s*(\d+)\b`)
 	decimalRe  = regexp.MustCompile(`\b(\d+)[.,](\d+)\b`)
+	operatorRe = regexp.MustCompile(`(\d)\s*([+\-−×*÷=])\s*(\d)`)
 )
 
 // VerbalizeMath converts elementary math expressions (fractions, operators, decimals) into natural EN or ID speech.
 func VerbalizeMath(text, locale string) string {
 	out := strings.TrimSpace(text)
+	words := map[string]string{"+": "plus", "-": "minus", "−": "minus", "×": "times", "*": "times", "÷": "divided by", "=": "equals"}
+	if locale == "id" {
+		words = map[string]string{"+": "ditambah", "-": "dikurangi", "−": "dikurangi", "×": "dikali", "*": "dikali", "÷": "dibagi", "=": "sama dengan"}
+	}
+	// Consume one operator at a time so adjacent expressions such as 3+4=7
+	// are both verbalized, without replacing hyphens in ordinary words.
+	for operatorRe.MatchString(out) {
+		out = operatorRe.ReplaceAllStringFunc(out, func(match string) string {
+			parts := operatorRe.FindStringSubmatch(match)
+			return parts[1] + " " + words[parts[2]] + " " + parts[3]
+		})
+	}
 	if locale == "id" {
 		out = fractionRe.ReplaceAllStringFunc(out, func(m string) string {
 			parts := fractionRe.FindStringSubmatch(m)
@@ -138,7 +154,12 @@ func (s *Service) Synthesize(text, locale string) SynthesizeResult {
 		CacheControl: "public, max-age=31536000, immutable",
 		FallbackMode: "WEB_SPEECH_API",
 	}
+	if len(s.cacheOrder) == maxCachedObjects {
+		delete(s.cache, s.cacheOrder[0])
+		s.cacheOrder = s.cacheOrder[1:]
+	}
 	s.cache[hash] = res
+	s.cacheOrder = append(s.cacheOrder, hash)
 	return res
 }
 

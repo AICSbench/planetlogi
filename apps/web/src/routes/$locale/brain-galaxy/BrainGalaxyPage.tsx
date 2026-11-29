@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clock, Lock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { MiniGameZone } from "@planetlogi/api-client";
+import { ApiError, type MiniGameZone } from "@planetlogi/api-client";
 import {
   createMemoryDeck,
   generateBalancePuzzle,
@@ -32,6 +32,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   const [score, setScore] = useState(0);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
+  const [closedDuringGame, setClosedDuringGame] = useState(false);
 
   // Per-game interactive state
   const [deck, setDeck] = useState<MemoryCard[]>(() => createMemoryDeck(1));
@@ -79,9 +80,20 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
     mutationFn: (vars: { gameId: string; elapsedSec: number }) =>
       apiClient.sendBrainGalaxyHeartbeat(vars.gameId, vars.elapsedSec),
     onSuccess: (hb) => {
+      setErrorNotice(null);
       setRemainingSec(hb.remainingSec);
       if (hb.isLockedByTimer) {
         setTimerLocked(true);
+      }
+    },
+    onError: (err: Error) => {
+      if (err instanceof ApiError && err.status === 403 && err.detail === "brain galaxy is outside operating hours") {
+        setActiveGame(null);
+        setClosedDuringGame(true);
+        setErrorNotice(t("closedDuringGame"));
+        void qc.invalidateQueries({ queryKey: ["brain-galaxy-hub"] });
+      } else {
+        setErrorNotice(t("heartbeatError"));
       }
     },
   });
@@ -167,6 +179,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
 
     return (
       <div className="mx-auto max-w-3xl space-y-5">
+        {errorNotice ? (
+          <div role="alert" className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+            {errorNotice}
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">
@@ -401,7 +418,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         <div>
           <h1 className="text-3xl font-extrabold text-white">{t("title")}</h1>
           <p className="mt-1 text-sm text-slate-300">{t("subtitle")}</p>
-          <p className="mt-1 text-xs text-cyan-300">{hub?.windowNotice}</p>
+          {!closedDuringGame ? <p className="mt-1 text-xs text-cyan-300">{hub?.windowNotice}</p> : null}
         </div>
         <GalaxyCard className="flex items-center gap-3 px-5 py-3 border-emerald-400/35">
           <Clock className="h-6 w-6 text-emerald-300" />
@@ -415,7 +432,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
       </div>
 
       {errorNotice ? (
-        <div className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
+        <div role="alert" className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-sm font-semibold text-rose-200">
           {errorNotice}
         </div>
       ) : null}
@@ -445,7 +462,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
             </div>
             <GalaxyButton
               onClick={() => enterMut.mutate(z.gameId)}
-              disabled={enterMut.isPending}
+              disabled={enterMut.isPending || closedDuringGame || hub?.isOpen === false}
             >
               {t("playButton")}
             </GalaxyButton>

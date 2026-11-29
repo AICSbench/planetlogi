@@ -20,10 +20,12 @@ import (
 func TestPhase4Access(t *testing.T) {
 	cfg := config.Config{JWTAccessSecret: "test-secret"}
 	authSvc := auth.NewService(cfg, nil, nil, nil)
+	brainSvc := braingalaxy.NewService(nil)
+	brainSvc.SetClockForTest(func() time.Time { return time.Date(2026, 11, 27, 13, 0, 0, 0, time.UTC) })
 	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{
 		admincms.NewHandler(admincms.NewService(), authSvc).RegisterRoutes,
 		school.NewHandler(school.NewService(), authSvc).RegisterRoutes,
-		braingalaxy.NewHandler(braingalaxy.NewService(nil), authSvc).RegisterRoutes,
+		braingalaxy.NewHandler(brainSvc, authSvc).RegisterRoutes,
 	}})
 	token := func(role auth.Role) string {
 		t.Helper()
@@ -45,6 +47,7 @@ func TestPhase4Access(t *testing.T) {
 		{"POST", "/api/v1/admin/cms/questions", `{"code":"test","grade":3,"skillCode":"test","difficulty":2,"stemEn":"one","stemId":"satu","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`, auth.RoleContentEditor, 200},
 		{"POST", "/api/v1/admin/cms/questions", `{"id":"cms-q-1","status":"PUBLISHED","updatedAt":"2026-01-01T00:00:00Z","code":"test","grade":3,"skillCode":"test","difficulty":2,"stemEn":"one","stemId":"satu","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`, auth.RoleContentEditor, 422},
 		{"GET", "/api/v1/admin/cms/generator/preview", "", auth.RoleTeacher, 403},
+		{"PATCH", "/api/v1/admin/cms/feedback/fb-1", `{"status":"unknown"}`, auth.RoleContentEditor, 400},
 		{"POST", "/api/v1/admin/cms/questions/cms-q-1/publish", "", auth.RoleStudent, 403},
 		{"GET", "/api/v1/teacher/classes", "", "", 401},
 		{"GET", "/api/v1/teacher/classes", "", auth.RoleStudent, 403},
@@ -57,6 +60,16 @@ func TestPhase4Access(t *testing.T) {
 		{"GET", "/api/v1/brain-galaxy/hub", "", auth.RoleStudent, 200},
 		{"POST", "/api/v1/brain-galaxy/heartbeat", `{"gameId":"orbit-pairs","elapsedSec":10}`, auth.RoleTeacher, 403},
 	}
+	t.Run("closed heartbeat identifies operating hours", func(t *testing.T) {
+		req := httptest.NewRequest("POST", "/api/v1/brain-galaxy/heartbeat", strings.NewReader(`{"gameId":"orbit-pairs","elapsedSec":10}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+token(auth.RoleStudent))
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		if rec.Code != 403 || !strings.Contains(rec.Body.String(), "brain galaxy is outside operating hours") {
+			t.Fatalf("expected closed response, got %d %s", rec.Code, rec.Body.String())
+		}
+	})
 	for _, tc := range tests {
 		t.Run(tc.method+tc.path+string(tc.role), func(t *testing.T) {
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))

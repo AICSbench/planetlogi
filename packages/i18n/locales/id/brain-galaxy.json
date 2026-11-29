@@ -4,6 +4,8 @@
   "timerLabel": "Sisa Waktu Sehat Hari Ini",
   "timerExpiredTitle": "Batas Sehat 25 Menit Tercapai!",
   "timerExpiredBody": "Latihan otak hari ini hebat! Brain Galaxy berhenti otomatis agar matamu bisa istirahat. Kembali lagi besok ya!",
+  "closedDuringGame": "Brain Galaxy sedang tutup. Kembali lagi pada jam buka, ya.",
+  "heartbeatError": "Waktu bermain belum bisa diperiksa. Periksa koneksimu; kami akan mencoba lagi.",
   "entryCost": "1 AC / hari",
   "unlockedToday": "Terbuka Hari Ini (Gratis Masuk Lagi)",
   "bestScore": "Skor Terbaik: {{score}}",

@@ -18,12 +18,12 @@ func TestBrainGalaxyNoDoubleChargeAnd25MinServerLock(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return now })
 
 	// First entry deducts 1 AC
-	_, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs")
+	_, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs", "en")
 	if err != nil {
 		t.Fatalf("first EnterGame failed: %v", err)
 	}
 	// Re-entering SAME game same day MUST NOT double-charge 1 AC!
-	_, _, err = svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs")
+	_, _, err = svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "orbit-pairs", "en")
 	if err != nil {
 		t.Fatalf("second EnterGame failed: %v", err)
 	}
@@ -55,14 +55,50 @@ func TestBrainGalaxyNoDoubleChargeAnd25MinServerLock(t *testing.T) {
 	}
 
 	// Entering another game after 25 min MUST be rejected
-	if _, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "comet-blitz"); err != ErrDailyLimitReached {
+	if _, _, err := svc.EnterGame(ctx, "stu-bg", "Asia/Jakarta", "comet-blitz", "en"); err != ErrDailyLimitReached {
 		t.Fatalf("expected ErrDailyLimitReached, got %v", err)
 	}
 
 	// Verify school operating hours (08:00-18:00): 19:00 local time (12:00 UTC) must be closed
 	svc.SetParentLimit("stu-school", ParentLimitConfig{AccountType: "SCHOOL", DailyCapMin: 20})
 	svc.SetClockForTest(func() time.Time { return time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC) })
-	if _, _, err := svc.EnterGame(ctx, "stu-school", "Asia/Jakarta", "orbit-pairs"); err != ErrBrainGalaxyClosed {
+	if _, _, err := svc.EnterGame(ctx, "stu-school", "Asia/Jakarta", "orbit-pairs", "en"); err != ErrBrainGalaxyClosed {
 		t.Fatalf("expected ErrBrainGalaxyClosed for school account at 19:00, got %v", err)
+	}
+}
+
+func TestEntryUsesRequestedLocale(t *testing.T) {
+	svc := NewService(nil)
+	svc.SetClockForTest(func() time.Time { return time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC) })
+	en, _, err := svc.EnterGame(context.Background(), "stu", "Asia/Jakarta", "orbit-pairs", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _, err := svc.EnterGame(context.Background(), "stu", "Asia/Jakarta", "orbit-pairs", "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if en.Title == id.Title || en.Description == id.Description {
+		t.Fatalf("expected localized entry metadata: en=%+v id=%+v", en, id)
+	}
+}
+
+func TestHeartbeatRetainsSubsecondElapsedTime(t *testing.T) {
+	svc := NewService(nil)
+	now := time.Date(2026, 11, 27, 3, 0, 0, 0, time.UTC)
+	svc.SetClockForTest(func() time.Time { return now })
+	if _, _, err := svc.EnterGame(context.Background(), "stu", "Asia/Jakarta", "orbit-pairs", "en"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 15; i++ {
+		now = now.Add(100 * time.Millisecond)
+		if _, err := svc.Heartbeat("stu", "Asia/Jakarta", "orbit-pairs", 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now = now.Add(500 * time.Millisecond)
+	hb, err := svc.Heartbeat("stu", "Asia/Jakarta", "orbit-pairs", 0)
+	if err != nil || hb.UsedSec != 2 {
+		t.Fatalf("expected 2 seconds, got %+v, %v", hb, err)
 	}
 }

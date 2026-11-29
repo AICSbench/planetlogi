@@ -1,6 +1,7 @@
 package tts
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -30,5 +31,31 @@ func TestMathVerbalizerBilingualAndCacheHitRate(t *testing.T) {
 	metrics := svc.Metrics()
 	if metrics.HitRatePct < 95.0 {
 		t.Fatalf("expected >95%% TTS cache hit rate, got %.2f%%", metrics.HitRatePct)
+	}
+}
+
+func TestCacheEvictsOldEntries(t *testing.T) {
+	svc := NewService("")
+	for i := 0; i <= maxCachedObjects; i++ {
+		svc.Synthesize(fmt.Sprintf("question %d", i), "en")
+	}
+	if got := svc.Metrics().CachedObjects; got != maxCachedObjects {
+		t.Fatalf("cache size = %d, want %d", got, maxCachedObjects)
+	}
+	if svc.Synthesize("question 0", "en").CacheHit {
+		t.Fatal("oldest cached item should have been evicted")
+	}
+}
+
+func TestVerbalizeUnspacedOperators(t *testing.T) {
+	for _, tc := range []struct{ input, locale, want string }{
+		{"3+4=7", "en", "3 plus 4 equals 7"},
+		{"3−1=2", "id", "3 dikurangi 1 sama dengan 2"},
+		{"1/2+1/4", "en", "one half plus one quarter"},
+		{"child-friendly", "en", "child-friendly"},
+	} {
+		if got := VerbalizeMath(tc.input, tc.locale); got != tc.want {
+			t.Errorf("%q (%s): got %q, want %q", tc.input, tc.locale, got, tc.want)
+		}
 	}
 }

@@ -43,6 +43,32 @@ func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
 	}
 }
 
+func TestInvalidFeedbackStatusDoesNotResolve(t *testing.T) {
+	svc := NewService()
+	if _, err := svc.UpdateFeedbackStatus("editor", "fb-1", "not-a-status"); err != ErrFeedbackStatus {
+		t.Fatalf("expected invalid status error, got %v", err)
+	}
+	if got := svc.ListFeedback()[0].Status; got != "OPEN" {
+		t.Fatalf("feedback status changed to %q", got)
+	}
+}
+
+func TestPublishRequiresNumericAnswer(t *testing.T) {
+	for _, tc := range []struct {
+		answer string
+		valid  bool
+	}{
+		{"3/4", true}, {"1,5", true}, {"3", true}, {"not an answer", false}, {"1/0", false},
+	} {
+		svc := NewService()
+		q := svc.SaveQuestion("editor", CMSQuestion{StemEN: "Question", StemID: "Soal", CorrectAnswer: tc.answer})
+		_, err := svc.PublishQuestion("editor", q.ID)
+		if (err == nil) != tc.valid {
+			t.Fatalf("answer %q: err=%v", tc.answer, err)
+		}
+	}
+}
+
 func TestReleaseCandidateCorpusManifestCompleteness(t *testing.T) {
 	path := filepath.Join("..", "..", "..", "..", "..", "content", "release-candidate", "g1-g6-corpus-manifest.json")
 	raw, err := os.ReadFile(path)

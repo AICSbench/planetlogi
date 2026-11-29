@@ -4,6 +4,8 @@
   "timerLabel": "Healthy Daily Time Left",
   "timerExpiredTitle": "25-Minute Healthy Play Complete!",
   "timerExpiredBody": "Awesome brain workout today! Brain Galaxy pauses cleanly so your eyes can rest. Come back tomorrow!",
+  "closedDuringGame": "Brain Galaxy is closed now. Please come back during opening hours.",
+  "heartbeatError": "We couldn't check your play time. Please check your connection; we'll try again.",
   "entryCost": "1 AC / day",
   "unlockedToday": "Unlocked Today (Free Re-entry)",
   "bestScore": "Best Score: {{score}}",
