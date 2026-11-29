@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-// Build-time static SEO prerenderer for /en/index.html and /id/index.html (P5-FE-02)
+// Build localized metadata shells for the landing route; content remains client-rendered.
 const distDir = resolve(process.cwd(), "dist");
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
 
@@ -28,17 +28,18 @@ for (const page of PAGES) {
     <meta property="og:title" content="${page.title}" />
     <meta property="og:description" content="${page.description}" />
     <meta property="og:site_name" content="PlanetLogi" />
-    <link rel="alternate" hreflang="en" href="https://planetlogi.com/en/" />
-    <link rel="alternate" hreflang="id" href="https://planetlogi.com/id/" />
-    <link rel="alternate" hreflang="x-default" href="https://planetlogi.com/en/" />
+    <link rel="alternate" hreflang="en" href="https://planetlogi.com/en/landing" />
+    <link rel="alternate" hreflang="id" href="https://planetlogi.com/id/landing" />
+    <link rel="alternate" hreflang="x-default" href="https://planetlogi.com/en/landing" />
   `;
   const rendered = baseHtml
     .replace(/<html lang="[^"]*">/, `<html lang="${page.locale}">`)
+    .replace(/<meta\s+name="description"\s+content="[^"]*"\s*\/>/, "")
     .replace(/<title>.*?<\/title>/s, seoTags.trim());
 
-  const outDir = resolve(distDir, page.locale);
+  const outDir = resolve(distDir, page.locale, "landing");
   mkdirSync(outDir, { recursive: true });
   writeFileSync(resolve(outDir, "index.html"), rendered, "utf8");
 }
 
-console.log("Prerendered SEO marketing pages: dist/en/index.html, dist/id/index.html");
+console.log("Generated landing metadata shells: dist/en/landing/index.html, dist/id/landing/index.html");

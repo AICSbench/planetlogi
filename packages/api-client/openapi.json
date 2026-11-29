@@ -8303,13 +8303,6 @@
               "default": "en",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Role",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
@@ -8344,7 +8337,7 @@
             "description": "Error"
           }
         },
-        "summary": "Parent-gated IDR (Midtrans/Xendit) or USD (Stripe) sandbox checkout",
+        "summary": "Checkout unavailable until payment integration is verified",
         "tags": [
           "Billing"
         ]
@@ -8418,13 +8411,6 @@
               "default": "en",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Role",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -8481,13 +8467,6 @@
               "default": "en",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Role",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "requestBody": {
@@ -8522,7 +8501,7 @@
             "description": "Error"
           }
         },
-        "summary": "Cancel or resume subscription auto-renewal (Parent-gated)",
+        "summary": "Subscription changes are unavailable",
         "tags": [
           "Billing"
         ]
@@ -8573,7 +8552,7 @@
             "description": "Error"
           }
         },
-        "summary": "Idempotent payment webhook (Midtrans/Xendit/Stripe) updating entitlements immediately",
+        "summary": "Webhook unavailable until provider verification is implemented",
         "tags": [
           "Billing"
         ]
@@ -10393,13 +10372,6 @@
               "default": "en",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Role",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -10424,7 +10396,7 @@
             "description": "Error"
           }
         },
-        "summary": "UU PDP \u0026 COPPA right-to-delete account erasure (Parent-gated)",
+        "summary": "Account erasure is unavailable",
         "tags": [
           "Privacy"
         ]
@@ -10456,13 +10428,6 @@
               "default": "en",
               "type": "string"
             }
-          },
-          {
-            "in": "header",
-            "name": "X-Role",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -10487,7 +10452,7 @@
             "description": "Error"
           }
         },
-        "summary": "UU PDP \u0026 COPPA data portability export",
+        "summary": "Privacy export is unavailable",
         "tags": [
           "Privacy"
         ]

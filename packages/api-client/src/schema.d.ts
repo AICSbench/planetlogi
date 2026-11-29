@@ -506,7 +506,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Parent-gated IDR (Midtrans/Xendit) or USD (Stripe) sandbox checkout */
+        /** Checkout unavailable until payment integration is verified */
         post: operations["billing-checkout"];
         delete?: never;
         options?: never;
@@ -561,7 +561,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Cancel or resume subscription auto-renewal (Parent-gated) */
+        /** Subscription changes are unavailable */
         patch: operations["billing-toggle-renew"];
         trace?: never;
     };
@@ -574,7 +574,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Idempotent payment webhook (Midtrans/Xendit/Stripe) updating entitlements immediately */
+        /** Webhook unavailable until provider verification is implemented */
         post: operations["billing-webhook"];
         delete?: never;
         options?: never;
@@ -1102,7 +1102,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** UU PDP & COPPA right-to-delete account erasure (Parent-gated) */
+        /** Account erasure is unavailable */
         delete: operations["privacy-erasure"];
         options?: never;
         head?: never;
@@ -1116,7 +1116,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** UU PDP & COPPA data portability export */
+        /** Privacy export is unavailable */
         get: operations["privacy-export"];
         put?: never;
         post?: never;
@@ -4878,7 +4878,6 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
-                "X-Role"?: string;
             };
             path?: never;
             cookie?: {
@@ -4949,7 +4948,6 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
-                "X-Role"?: string;
             };
             path?: never;
             cookie?: {
@@ -4985,7 +4983,6 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
-                "X-Role"?: string;
             };
             path?: never;
             cookie?: {
@@ -6132,7 +6129,6 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
-                "X-Role"?: string;
             };
             path?: never;
             cookie?: {
@@ -6168,7 +6164,6 @@ export interface operations {
             };
             header?: {
                 Authorization?: string;
-                "X-Role"?: string;
             };
             path?: never;
             cookie?: {

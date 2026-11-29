@@ -1,52 +1,19 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Check, Lock, ShieldCheck } from "lucide-react";
+import { Check } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { CheckoutSession } from "@planetlogi/api-client";
-import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { GalaxyCard } from "@planetlogi/ui";
+import { apiClient } from "../../../store/authStore";
 
 export function PricingPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation("marketing");
-  const user = useAuthStore((s) => s.user);
-  const isStudent = user?.role === "STUDENT";
-
   const [currency, setCurrency] = useState<"IDR" | "USD">(locale === "id" ? "IDR" : "USD");
-  const [checkout, setCheckout] = useState<{ planCode: string; session: CheckoutSession } | null>(null);
-  const [paidToast, setPaidToast] = useState(false);
-  const [showParentGate, setShowParentGate] = useState(false);
 
   const plansQuery = useQuery({
     queryKey: ["billing-plans", locale],
     queryFn: () => apiClient.getBillingPlans(locale),
-  });
-
-  const checkoutMut = useMutation({
-    mutationFn: (planCode: string) =>
-      apiClient.createBillingCheckout({
-        planCode,
-        currency,
-        paymentMethod: currency === "IDR" ? "QRIS" : "STRIPE_CARD",
-      }),
-    onSuccess: (session, planCode) => {
-      setCheckout({ planCode, session });
-      setPaidToast(false);
-    },
-  });
-
-  const webhookMut = useMutation({
-    mutationFn: () =>
-      apiClient.simulateBillingWebhook({
-        provider: currency === "IDR" ? "midtrans" : "stripe",
-        eventId: `evt-sandbox-${Date.now()}`,
-        accountId: user?.id ?? "demo-parent-1",
-        planCode: checkout!.planCode,
-        currency,
-        paymentMethod: checkout!.session.paymentMethod,
-      }),
-    onSuccess: () => setPaidToast(true),
   });
 
   const plans = plansQuery.data?.plans ?? [];
@@ -58,16 +25,16 @@ export function PricingPage({ locale }: { locale: Locale }) {
           <h1 className="text-3xl font-extrabold text-white">{t("pricing.title")}</h1>
           <p className="mt-1 text-sm text-slate-300">{t("pricing.subtitle")}</p>
         </div>
-        <Link to="/$locale/profile-settings/subscription" params={{ locale }}>
-          <GalaxyButton variant="secondary">{t("pricing.manageSub")}</GalaxyButton>
+        <Link to="/$locale/profile-settings/subscription" params={{ locale }} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2A55] px-4 text-sm font-bold text-white">
+          {t("pricing.manageSub")}
         </Link>
       </div>
 
-      {plansQuery.data && !plansQuery.data.billingEnabled ? (
-        <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-200">
-          🚀 {t("pricing.pilotBanner")}
-        </div>
-      ) : null}
+      <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-200">
+        {t("pricing.pilotBanner")}
+      </div>
+      {plansQuery.isLoading ? <p role="status">{t("pricing.loading")}</p> : null}
+      {plansQuery.isError ? <p role="alert">{t("pricing.error")}</p> : null}
 
       {/* Currency Switcher (IDR / USD) */}
       <div className="flex flex-wrap gap-2">
@@ -130,60 +97,10 @@ export function PricingPage({ locale }: { locale: Locale }) {
               </ul>
             </div>
 
-            {plan.code !== "FREE_EXPLORER" ? (
-              <GalaxyButton
-                onClick={() => {
-                  if (isStudent) {
-                    setShowParentGate(true);
-                  } else {
-                    checkoutMut.mutate(plan.code);
-                  }
-                }}
-                disabled={checkoutMut.isPending}
-              >
-                {isStudent ? (
-                  <>
-                    <Lock className="h-4 w-4 mr-1.5" /> {t("pricing.parentGateTitle")}
-                  </>
-                ) : (
-                  t("pricing.choosePlan")
-                )}
-              </GalaxyButton>
-            ) : null}
           </GalaxyCard>
         ))}
       </div>
 
-      {/* Ask a Parent Gate Modal (Child Protection) */}
-      {showParentGate ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <GalaxyCard className="max-w-md w-full space-y-4 text-center">
-            <ShieldCheck className="mx-auto h-10 w-10 text-cyan-300" />
-            <h2 className="text-xl font-extrabold text-white">{t("pricing.parentGateTitle")}</h2>
-            <p className="text-sm text-slate-300">{t("pricing.parentGateBody")}</p>
-            <GalaxyButton onClick={() => setShowParentGate(false)}>OK</GalaxyButton>
-          </GalaxyCard>
-        </div>
-      ) : null}
-
-      {/* Sandbox Checkout Preview */}
-      {checkout ? (
-        <GalaxyCard className="space-y-3 border-cyan-400/40">
-          <p className="text-sm font-bold text-cyan-200">
-            {t("pricing.checkoutReady", {
-              provider: checkout.session.provider,
-              method: checkout.session.paymentMethod,
-              amount: checkout.session.amountDisplay,
-            })}
-          </p>
-          <GalaxyButton onClick={() => webhookMut.mutate()} disabled={webhookMut.isPending}>
-            {t("pricing.simulatePaid")}
-          </GalaxyButton>
-          {paidToast ? (
-            <p className="text-sm font-bold text-emerald-300">{t("pricing.paymentDone")}</p>
-          ) : null}
-        </GalaxyCard>
-      ) : null}
     </div>
   );
 }

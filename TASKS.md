@@ -11,6 +11,8 @@
 
 ## Status Legend & Phase Progress
 
+> The phase summary below is historical and not verified. Phase 4 QA/content and Phase 5 release gates remain blocked; it is not evidence of launch readiness.
+
 - `[ ]` Unclaimed / Pending
 - `[~]` In Progress (Locked by an agent)
 - `[x]` Completed & Verified
@@ -421,6 +423,10 @@
 ## Section 7 — Handoff & Activity Log
 
 > Correction to the 2026-11-27 Phase 4 handoff below: its completion and Phase 5 readiness claims are not verified. P4-QA-01 and P4-CNT-01 remain blocked; the release-candidate manifest lists planning targets, not evidence of corpus completeness or bilingual QA sign-off.
+
+- [!] **PR23-MVP-SAFETY** `[BE/FE]` Mitigate validated billing and privacy risks for demo *(Owner: agent-pr23-fix | Blocked: payment, privacy, backup and release readiness require durable integrations and independent verification)*
+  - **Scope**: Billing HTTP safety, subscription/pricing UI, privacy claims and regression tests; production integration remains deferred.
+  - **Handoff**: HTTP checkout/webhook/renew/export/erasure are disabled; subscription requires a parent and returns invoice arrays. UI labels preview and removes unsafe controls. Go race/vet/build, pnpm checks and EN/ID Chromium API-mock tests passed; PostgreSQL, seed, cross-browser E2E, deployment and `golangci-lint` not verified. Unresolved: provider signature/reconciliation and durable billing (P0 security), cross-store privacy (P0 privacy), authenticated backup and safe restore (P0 security), deployment/QA claims (P1 verification), full SEO rendering and UI polish (P2 feature/accessibility).
 
 - [!] **PR17-UNICODE-MASK** `[BE]` Preserve Unicode initials when masking imported student names *(Owner: agent-pr17-fix | Blocked: golangci-lint unavailable in orb; CI verification pending)*
   - **Scope**: School CSV import name masking and regression test.

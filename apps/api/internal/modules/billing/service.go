@@ -23,15 +23,15 @@ var (
 )
 
 type PlanTier struct {
-	Code            string   `json:"code"` // FREE_EXPLORER | GALAXY_PREMIUM_MONTHLY | GALAXY_PREMIUM_ANNUAL | SCHOOL_B2B
-	Name            string   `json:"name"`
-	Tagline         string   `json:"tagline"`
-	PriceIDR        int64    `json:"priceIdr"`
-	PriceUSD        float64  `json:"priceUsd"`
-	BillingCycle    string   `json:"billingCycle"` // FREE | MONTHLY | ANNUAL | SCHOOL_ANNUAL
-	PaymentMethods  []string `json:"paymentMethods"`
-	Features        []string `json:"features"`
-	Recommended     bool     `json:"recommended"`
+	Code           string   `json:"code"` // FREE_EXPLORER | GALAXY_PREMIUM_MONTHLY | GALAXY_PREMIUM_ANNUAL | SCHOOL_B2B
+	Name           string   `json:"name"`
+	Tagline        string   `json:"tagline"`
+	PriceIDR       int64    `json:"priceIdr"`
+	PriceUSD       float64  `json:"priceUsd"`
+	BillingCycle   string   `json:"billingCycle"` // FREE | MONTHLY | ANNUAL | SCHOOL_ANNUAL
+	PaymentMethods []string `json:"paymentMethods"`
+	Features       []string `json:"features"`
+	Recommended    bool     `json:"recommended"`
 }
 
 type InvoiceReceipt struct {
@@ -55,16 +55,16 @@ type Entitlements struct {
 }
 
 type SubscriptionView struct {
-	AccountID         string           `json:"accountId"`
-	BillingEnabled    bool             `json:"billingEnabled"`
-	PlanCode          string           `json:"planCode"`
-	PlanName          string           `json:"planName"`
-	Status            string           `json:"status"` // ACTIVE | GRACE_PERIOD | CANCELLED | FREE
-	AutoRenew         bool             `json:"autoRenew"`
-	CurrentPeriodEnd  time.Time        `json:"currentPeriodEnd"`
-	GraceUntil        *time.Time       `json:"graceUntil,omitempty"`
-	Entitlements      Entitlements     `json:"entitlements"`
-	Invoices          []InvoiceReceipt `json:"invoices"`
+	AccountID        string           `json:"accountId"`
+	BillingEnabled   bool             `json:"billingEnabled"`
+	PlanCode         string           `json:"planCode"`
+	PlanName         string           `json:"planName"`
+	Status           string           `json:"status"` // ACTIVE | GRACE_PERIOD | CANCELLED | FREE
+	AutoRenew        bool             `json:"autoRenew"`
+	CurrentPeriodEnd time.Time        `json:"currentPeriodEnd"`
+	GraceUntil       *time.Time       `json:"graceUntil,omitempty"`
+	Entitlements     Entitlements     `json:"entitlements"`
+	Invoices         []InvoiceReceipt `json:"invoices"`
 }
 
 type CheckoutSession struct {
@@ -78,12 +78,12 @@ type CheckoutSession struct {
 }
 
 type PrivacyExportBundle struct {
-	AccountID    string           `json:"accountId"`
-	ExportedAt   time.Time        `json:"exportedAt"`
-	Compliance   []string         `json:"compliance"` // UU_PDP | COPPA
-	PlanCode     string           `json:"planCode"`
-	InvoiceCount int              `json:"invoiceCount"`
-	PIIStatus    string           `json:"piiStatus"` // MASKED_ON_PUBLIC_SURFACES
+	AccountID    string    `json:"accountId"`
+	ExportedAt   time.Time `json:"exportedAt"`
+	Compliance   []string  `json:"compliance"` // UU_PDP | COPPA
+	PlanCode     string    `json:"planCode"`
+	InvoiceCount int       `json:"invoiceCount"`
+	PIIStatus    string    `json:"piiStatus"` // MASKED_ON_PUBLIC_SURFACES
 }
 
 type ErasureReceipt struct {
@@ -104,12 +104,12 @@ type subState struct {
 }
 
 type Service struct {
-	mu               sync.Mutex
-	billingEnabled   bool
-	subs             map[string]*subState
-	processedEvents  map[string]bool // idempotent webhook eventId dedupe
-	seq              int
-	nowClock         func() time.Time
+	mu              sync.Mutex
+	billingEnabled  bool
+	subs            map[string]*subState
+	processedEvents map[string]bool // idempotent webhook eventId dedupe
+	seq             int
+	nowClock        func() time.Time
 }
 
 func NewService(billingEnabled bool) *Service {
@@ -251,7 +251,7 @@ func (s *Service) GetSubscription(accountID, locale string) SubscriptionView {
 		CurrentPeriodEnd: st.currentPeriodEnd,
 		GraceUntil:       st.graceUntil,
 		Entitlements:     s.computeEntitlementsLocked(st),
-		Invoices:         append([]InvoiceReceipt(nil), st.invoices...),
+		Invoices:         append([]InvoiceReceipt{}, st.invoices...),
 	}
 }
 
@@ -381,7 +381,7 @@ func (s *Service) buildViewLocked(accountID string) SubscriptionView {
 		CurrentPeriodEnd: st.currentPeriodEnd,
 		GraceUntil:       st.graceUntil,
 		Entitlements:     s.computeEntitlementsLocked(st),
-		Invoices:         append([]InvoiceReceipt(nil), st.invoices...),
+		Invoices:         append([]InvoiceReceipt{}, st.invoices...),
 	}
 }
 
@@ -447,31 +447,31 @@ type AuthIn struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 	Locale        string `query:"locale" default:"en"`
-	AsRole        string `header:"X-Role"`
 }
 
-func (h *Handler) resolve(ctx context.Context, in AuthIn) (string, string, string) {
-	id, role := "demo-parent-1", "PARENT"
-	if h.authSvc != nil {
-		tok := in.CookieAccess
-		if tok == "" && len(in.Authorization) > 7 {
-			tok = in.Authorization[7:]
-		}
-		if tok != "" {
-			if p, err := h.authSvc.ResolvePrincipal(ctx, tok); err == nil {
-				id = p.ID
-				role = string(p.Role)
-			}
-		}
+func (h *Handler) resolve(ctx context.Context, in AuthIn) (string, string, error) {
+	tok := in.CookieAccess
+	if tok == "" && strings.HasPrefix(strings.ToLower(in.Authorization), "bearer ") {
+		tok = strings.TrimSpace(in.Authorization[7:])
 	}
-	if strings.EqualFold(in.AsRole, "STUDENT") {
-		role = "STUDENT"
+	if h.authSvc == nil || tok == "" {
+		return "", "", huma.Error401Unauthorized("authentication required")
+	}
+	p, err := h.authSvc.ResolvePrincipal(ctx, tok)
+	if err != nil {
+		if errors.Is(err, auth.ErrInvalidCredentials) {
+			return "", "", huma.Error401Unauthorized("authentication required")
+		}
+		return "", "", err
+	}
+	if p.Role != auth.RoleParent {
+		return "", "", huma.Error403Forbidden("parent account required")
 	}
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
 	}
-	return id, role, locale
+	return p.ID, locale, nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -507,7 +507,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Summary:     "Get live subscription status, entitlements, and invoice receipts",
 		Tags:        []string{"Billing"},
 	}, func(ctx context.Context, in *AuthIn) (*struct{ Body SubscriptionView }, error) {
-		id, _, locale := h.resolve(ctx, *in)
+		id, locale, err := h.resolve(ctx, *in)
+		if err != nil {
+			return nil, err
+		}
 		return &struct{ Body SubscriptionView }{Body: h.svc.GetSubscription(id, locale)}, nil
 	})
 
@@ -515,9 +518,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		OperationID: "billing-checkout",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/billing/checkout",
-		Summary:     "Parent-gated IDR (Midtrans/Xendit) or USD (Stripe) sandbox checkout",
+		Summary:     "Checkout unavailable until payment integration is verified",
 		Tags:        []string{"Billing"},
-	}, func(ctx context.Context, in *struct {
+	}, func(_ context.Context, in *struct {
 		AuthIn
 		Body struct {
 			PlanCode      string `json:"planCode"`
@@ -525,22 +528,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			PaymentMethod string `json:"paymentMethod" default:"QRIS"`
 		}
 	}) (*struct{ Body CheckoutSession }, error) {
-		id, role, _ := h.resolve(ctx, in.AuthIn)
-		sess, err := h.svc.CreateCheckout(id, role, in.Body.PlanCode, in.Body.Currency, in.Body.PaymentMethod)
-		if err != nil {
-			if errors.Is(err, ErrParentGateRequired) {
-				return nil, huma.Error403Forbidden(err.Error())
-			}
-			return nil, huma.Error400BadRequest(err.Error())
-		}
-		return &struct{ Body CheckoutSession }{Body: sess}, nil
+		return nil, huma.Error503ServiceUnavailable("checkout is unavailable")
 	})
 
 	huma.Register(api, huma.Operation{
 		OperationID: "billing-webhook",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/billing/webhooks/{provider}",
-		Summary:     "Idempotent payment webhook (Midtrans/Xendit/Stripe) updating entitlements immediately",
+		Summary:     "Webhook unavailable until provider verification is implemented",
 		Tags:        []string{"Billing"},
 	}, func(_ context.Context, in *struct {
 		Provider string `path:"provider"`
@@ -558,64 +553,41 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			Subscription SubscriptionView `json:"subscription"`
 		}
 	}, error) {
-		sub, dup, err := h.svc.HandleWebhook(in.Provider, in.Body.EventID, in.Body.AccountID, in.Body.PlanCode, in.Body.Currency, in.Body.PaymentMethod, in.Body.EventType)
-		if err != nil {
-			return nil, huma.Error400BadRequest(err.Error())
-		}
-		out := &struct {
-			Body struct {
-				WasDuplicate bool             `json:"wasDuplicate"`
-				Subscription SubscriptionView `json:"subscription"`
-			}
-		}{}
-		out.Body.WasDuplicate = dup
-		out.Body.Subscription = sub
-		return out, nil
+		return nil, huma.Error503ServiceUnavailable("payment webhooks are unavailable")
 	})
 
 	huma.Register(api, huma.Operation{
 		OperationID: "billing-toggle-renew",
 		Method:      http.MethodPatch,
 		Path:        "/api/v1/billing/subscription/renew",
-		Summary:     "Cancel or resume subscription auto-renewal (Parent-gated)",
+		Summary:     "Subscription changes are unavailable",
 		Tags:        []string{"Billing"},
-	}, func(ctx context.Context, in *struct {
+	}, func(_ context.Context, in *struct {
 		AuthIn
 		Body struct {
 			AutoRenew bool `json:"autoRenew"`
 		}
 	}) (*struct{ Body SubscriptionView }, error) {
-		id, role, _ := h.resolve(ctx, in.AuthIn)
-		sub, err := h.svc.SetAutoRenew(id, role, in.Body.AutoRenew)
-		if err != nil {
-			return nil, huma.Error403Forbidden(err.Error())
-		}
-		return &struct{ Body SubscriptionView }{Body: sub}, nil
+		return nil, huma.Error503ServiceUnavailable("subscription changes are unavailable")
 	})
 
 	huma.Register(api, huma.Operation{
 		OperationID: "privacy-export",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/privacy/export",
-		Summary:     "UU PDP & COPPA data portability export",
+		Summary:     "Privacy export is unavailable",
 		Tags:        []string{"Privacy"},
-	}, func(ctx context.Context, in *AuthIn) (*struct{ Body PrivacyExportBundle }, error) {
-		id, _, _ := h.resolve(ctx, *in)
-		return &struct{ Body PrivacyExportBundle }{Body: h.svc.ExportPrivacyData(id)}, nil
+	}, func(_ context.Context, in *AuthIn) (*struct{ Body PrivacyExportBundle }, error) {
+		return nil, huma.Error503ServiceUnavailable("privacy export is unavailable")
 	})
 
 	huma.Register(api, huma.Operation{
 		OperationID: "privacy-erasure",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/privacy/erasure",
-		Summary:     "UU PDP & COPPA right-to-delete account erasure (Parent-gated)",
+		Summary:     "Account erasure is unavailable",
 		Tags:        []string{"Privacy"},
-	}, func(ctx context.Context, in *AuthIn) (*struct{ Body ErasureReceipt }, error) {
-		id, role, _ := h.resolve(ctx, *in)
-		rec, err := h.svc.EraseAccountData(id, role)
-		if err != nil {
-			return nil, huma.Error403Forbidden(err.Error())
-		}
-		return &struct{ Body ErasureReceipt }{Body: rec}, nil
+	}, func(_ context.Context, in *AuthIn) (*struct{ Body ErasureReceipt }, error) {
+		return nil, huma.Error503ServiceUnavailable("account erasure is unavailable")
 	})
 }

@@ -34,14 +34,14 @@ func TestSecurityHeadersAndParentGateEnforcement(t *testing.T) {
 		}
 	}
 
-	// 2. Verify STUDENT role cannot bypass Parent Gate on billing checkout or erasure (RBAC penetration test)
+	// Checkout is disabled for every caller until the payment integration is safe.
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/billing/checkout", bytes.NewBufferString(`{"planCode":"GALAXY_PREMIUM_ANNUAL","currency":"IDR","paymentMethod":"QRIS"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Role", "STUDENT")
 	rec2 := httptest.NewRecorder()
 	app.Router.ServeHTTP(rec2, req)
-	if rec2.Code != http.StatusForbidden {
-		t.Fatalf("expected 403 Forbidden for STUDENT checkout attempt, got %d: %s", rec2.Code, rec2.Body.String())
+	if rec2.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected checkout unavailable, got %d: %s", rec2.Code, rec2.Body.String())
 	}
 
 	// 3. Verify Economy concurrent race-condition safety (50 parallel goroutines attempting to spend 20 AC with only 25 AC balance)
