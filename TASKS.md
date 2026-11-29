@@ -420,6 +420,24 @@
 
 ## Section 7 — Handoff & Activity Log
 
+- [x] **PR6-BUDDY-ACCESSIBLE-NAME** — Localize the Astro Buddy fallback accessible name. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:27Z)*
+  - **Depends On**: `P3-BE-03`, `P0-03`
+  - **Spec**: `docs/02-features-student-portal.md` §12.2; `docs/07-i18n-multilanguage-architecture.md`
+  - **Acceptance Criteria**: Missing or empty names use a localized fallback in en/id; custom names remain unchanged, with tests for each locale.
+  - **Handoff**: AstroBuddyAvatar uses the `stories.customization.buddyFallbackName` key in en/id for missing, empty or whitespace-only names. Focused and full web tests, web typecheck/lint/build, and i18n parity passed; no new environment variables or APIs.
+
+- [x] **PR6-CI-TEST-CONTENTION** — Reduce package contention in the PostgreSQL race suite without relaxing leaderboard timing assertions. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:20Z)*
+  - **Depends On**: `PR6-CI-PG-ISOLATION`
+  - **Spec**: `docs/08-technical-architecture-and-database.md` §5
+  - **Acceptance Criteria**: Go race tests, including PostgreSQL tests and the existing 50 ms assertion, run without simultaneous package-level test binaries.
+  - **Handoff**: CI uses `go test -race -p 1 ./...`; the full uncached suite passed locally against seeded disposable PostgreSQL. The 50 ms timing test remains load-sensitive; serializing packages reduces contention but cannot guarantee a timing threshold on shared runners.
+
+- [x] **PR6-CI-PG-ISOLATION** — Run PostgreSQL tests in CI and isolate the showcase singleton test. *(Owner: agent-pr6-fixer | Done: 2026-11-28T16:15Z)*
+  - **Depends On**: `P0-01`, `P3-BE-03`
+  - **Spec**: `docs/08-technical-architecture-and-database.md` §5; `docs/02-features-student-portal.md` §12.2
+  - **Acceptance Criteria**: CI initializes a disposable PostgreSQL database with migrations and seed and runs the Go race suite with it; the showcase test never mutates the shared singleton row.
+  - **Handoff**: CI Go job uses a disposable PostgreSQL 16 service and existing seed command; showcase integration test uses its own schema. Local disposable PostgreSQL 17: seeded full `go test -race -count=1 ./...`, `go vet ./...`, and Go binary builds passed; two concurrent showcase tests preserved a public sentinel row. No production migration or environment variable.
+
 - [x] **PR6-SHOWCASE-SEED-ASSERTION** — Verify the initial showcase seed is durably written before replacing the test fixture. *(Owner: agent-pr6-fixer | Done: 2026-11-28T15:42Z)*
   - **Depends On**: `P3-BE-03`
   - **Spec**: `docs/02-features-student-portal.md` §12.2

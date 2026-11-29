@@ -29,12 +29,12 @@ func TestResolveStudent(t *testing.T) {
 		{name: "missing access token", wantErr: ErrInvalidCredentials, status: http.StatusUnauthorized},
 		{name: "invalid access token", token: "invalid", wantErr: ErrInvalidCredentials, status: http.StatusUnauthorized},
 		{name: "refresh is not access", token: "refresh", role: RoleStudent, grade: 2, wantErr: ErrInvalidCredentials, status: http.StatusUnauthorized},
-		{name: "parent rejected", token: "access", role: RoleParent, wantErr: ErrForbidden, status: http.StatusForbidden},
+		{name: "parent rejected", token: "access", role: RoleParent, grade: 4, wantErr: ErrForbidden, status: http.StatusForbidden},
 		{name: "missing grade", token: "access", role: RoleStudent, wantErr: ErrStudentGradeRequired, status: http.StatusForbidden},
 		{name: "grade above maximum", token: "access", role: RoleStudent, grade: 7, wantErr: ErrStudentGradeRequired, status: http.StatusForbidden},
-		{name: "deleted student", token: "access", role: RoleStudent, storeErr: ErrNotFound, wantErr: ErrInvalidCredentials, status: http.StatusUnauthorized},
+		{name: "deleted student", token: "deleted", role: RoleStudent, grade: 1, wantErr: ErrInvalidCredentials, status: http.StatusUnauthorized},
 		{name: "store failure", token: "access", role: RoleStudent, storeErr: storeFailure, wantErr: storeFailure},
-		{name: "default timezone", token: "access", role: RoleStudent, grade: 1, wantTZ: DefaultTimezone},
+		{name: "default timezone", token: "access", role: RoleStudent, grade: 1, wantTZ: "Asia/Jakarta"},
 		{name: "configured timezone", token: "access", role: RoleStudent, grade: 6, tz: "Asia/Makassar", wantTZ: "Asia/Makassar"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -49,15 +49,18 @@ func TestResolveStudent(t *testing.T) {
 			}
 			svc := NewService(cfg, store, nil, nil)
 			token := tc.token
-			if token == "access" || token == "refresh" {
+			if token == "access" || token == "refresh" || token == "deleted" {
 				pair, _, _, err := svc.mintTokenPair(Principal{ID: id, Role: tc.role})
 				if err != nil {
 					t.Fatal(err)
 				}
-				if token == "access" {
-					token = pair.AccessToken
-				} else {
+				if token == "refresh" {
 					token = pair.RefreshToken
+				} else {
+					if token == "deleted" {
+						delete(store.records, id)
+					}
+					token = pair.AccessToken
 				}
 			}
 			got, err := svc.ResolveStudent(ctx, token)
