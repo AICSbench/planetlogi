@@ -160,7 +160,7 @@ func (s *Service) ListPlans(locale string) []PlanTier {
 		{
 			Code:           "GALAXY_PREMIUM_ANNUAL",
 			Name:           mathengine.LocaleText{EN: "Galaxy Premium Annual", ID: "Galaxy Premium Tahunan"}.For(locale),
-			Tagline:        mathengine.LocaleText{EN: "Best value for families — save 35% every year!", ID: "Paling hemat untuk keluarga — diskon 35% setiap tahun!"}.For(locale),
+			Tagline:        mathengine.LocaleText{EN: "Annual plan for families", ID: "Paket tahunan untuk keluarga"}.For(locale),
 			PriceIDR:       790000,
 			PriceUSD:       79.00,
 			BillingCycle:   "ANNUAL",
@@ -515,11 +515,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "billing-checkout",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/billing/checkout",
-		Summary:     "Checkout unavailable until payment integration is verified",
-		Tags:        []string{"Billing"},
+		OperationID:   "billing-checkout",
+		Method:        http.MethodPost,
+		Path:          "/api/v1/billing/checkout",
+		DefaultStatus: http.StatusServiceUnavailable,
+		Errors:        []int{http.StatusServiceUnavailable},
+		Summary:       "Checkout unavailable until payment integration is verified",
+		Tags:          []string{"Billing"},
 	}, func(_ context.Context, in *struct {
 		AuthIn
 		Body struct {
@@ -532,11 +534,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "billing-webhook",
-		Method:      http.MethodPost,
-		Path:        "/api/v1/billing/webhooks/{provider}",
-		Summary:     "Webhook unavailable until provider verification is implemented",
-		Tags:        []string{"Billing"},
+		OperationID:   "billing-webhook",
+		Method:        http.MethodPost,
+		Path:          "/api/v1/billing/webhooks/{provider}",
+		DefaultStatus: http.StatusServiceUnavailable,
+		Errors:        []int{http.StatusServiceUnavailable},
+		Summary:       "Webhook unavailable until provider verification is implemented",
+		Tags:          []string{"Billing"},
 	}, func(_ context.Context, in *struct {
 		Provider string `path:"provider"`
 		Body     struct {
@@ -557,11 +561,13 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "billing-toggle-renew",
-		Method:      http.MethodPatch,
-		Path:        "/api/v1/billing/subscription/renew",
-		Summary:     "Subscription changes are unavailable",
-		Tags:        []string{"Billing"},
+		OperationID:   "billing-toggle-renew",
+		Method:        http.MethodPatch,
+		Path:          "/api/v1/billing/subscription/renew",
+		DefaultStatus: http.StatusServiceUnavailable,
+		Errors:        []int{http.StatusServiceUnavailable},
+		Summary:       "Subscription changes are unavailable",
+		Tags:          []string{"Billing"},
 	}, func(_ context.Context, in *struct {
 		AuthIn
 		Body struct {
@@ -572,21 +578,25 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "privacy-export",
-		Method:      http.MethodGet,
-		Path:        "/api/v1/privacy/export",
-		Summary:     "Privacy export is unavailable",
-		Tags:        []string{"Privacy"},
+		OperationID:   "privacy-export",
+		Method:        http.MethodGet,
+		Path:          "/api/v1/privacy/export",
+		DefaultStatus: http.StatusServiceUnavailable,
+		Errors:        []int{http.StatusServiceUnavailable},
+		Summary:       "Privacy export is unavailable",
+		Tags:          []string{"Privacy"},
 	}, func(_ context.Context, in *AuthIn) (*struct{ Body PrivacyExportBundle }, error) {
 		return nil, huma.Error503ServiceUnavailable("privacy export is unavailable")
 	})
 
 	huma.Register(api, huma.Operation{
-		OperationID: "privacy-erasure",
-		Method:      http.MethodDelete,
-		Path:        "/api/v1/privacy/erasure",
-		Summary:     "Account erasure is unavailable",
-		Tags:        []string{"Privacy"},
+		OperationID:   "privacy-erasure",
+		Method:        http.MethodDelete,
+		Path:          "/api/v1/privacy/erasure",
+		DefaultStatus: http.StatusServiceUnavailable,
+		Errors:        []int{http.StatusServiceUnavailable},
+		Summary:       "Account erasure is unavailable",
+		Tags:          []string{"Privacy"},
 	}, func(_ context.Context, in *AuthIn) (*struct{ Body ErasureReceipt }, error) {
 		return nil, huma.Error503ServiceUnavailable("account erasure is unavailable")
 	})

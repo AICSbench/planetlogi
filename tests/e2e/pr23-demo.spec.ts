@@ -20,3 +20,22 @@ for (const locale of ["en", "id"] as const) {
     await expect(page.getByRole("button", { name: /export|ekspor|renew|perpanjangan/i })).toHaveCount(0);
   });
 }
+
+test("subscription waits for authentication and formats dates for the selected locale", async ({ page }) => {
+  let releaseAuth!: () => void;
+  const pendingAuth = new Promise<void>((resolve) => { releaseAuth = resolve; });
+  await page.route("**/api/v1/auth/me", async (route) => {
+    await pendingAuth;
+    await route.fulfill({ json: { user: { id: "parent-1", role: "PARENT", displayName: "Parent", preferredLocale: "id", timezone: "UTC" } } });
+  });
+  await page.route("**/api/v1/billing/subscription**", (route) => route.fulfill({ json: {
+    accountId: "parent-1", planName: "Gratis", planCode: "FREE_EXPLORER", status: "FREE", currentPeriodEnd: "2027-02-13T12:00:00Z", entitlements: { allFeaturesUnlocked: false }, invoices: [],
+  } }));
+  await page.goto("/id/profile-settings/subscription");
+  await expect(page.getByRole("status").filter({ hasText: "Memuat langganan" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  releaseAuth();
+  await expect(page.getByText("13/2/2027")).toBeVisible();
+  await expect(page.getByText("Gratis", { exact: true })).toHaveCount(2);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

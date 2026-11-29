@@ -20,6 +20,27 @@ func TestBillingDemoEndpointsFailClosed(t *testing.T) {
 	authSvc := auth.NewService(cfg, nil, nil, nil)
 	svc := billing.NewService(true)
 	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{billing.NewHandler(svc, authSvc).RegisterRoutes}})
+	for _, op := range []struct{ path, method string }{
+		{"/api/v1/billing/checkout", "post"}, {"/api/v1/billing/webhooks/{provider}", "post"},
+		{"/api/v1/billing/subscription/renew", "patch"}, {"/api/v1/privacy/export", "get"}, {"/api/v1/privacy/erasure", "delete"},
+	} {
+		spec, err := json.Marshal(app.API.OpenAPI())
+		if err != nil {
+			t.Fatal(err)
+		}
+		var doc struct {
+			Paths map[string]map[string]struct {
+				Responses map[string]json.RawMessage `json:"responses"`
+			} `json:"paths"`
+		}
+		if err := json.Unmarshal(spec, &doc); err != nil {
+			t.Fatal(err)
+		}
+		responses := doc.Paths[op.path][op.method].Responses
+		if responses["503"] == nil || responses["200"] != nil || responses["204"] != nil {
+			t.Fatalf("%s %s: unexpected responses %v", op.method, op.path, responses)
+		}
+	}
 	token := func(role auth.Role) string {
 		claims := auth.TokenClaims{Role: role, TokenType: "access", RegisteredClaims: jwt.RegisteredClaims{Subject: "parent-1", ExpiresAt: jwt.NewNumericDate(time.Now().Add(time.Hour))}}
 		raw, err := jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(cfg.JWTAccessSecret))

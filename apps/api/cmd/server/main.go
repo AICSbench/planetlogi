@@ -48,7 +48,7 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	cfg := config.Load()
 	if err := cfg.ValidateForServer(); err != nil {
-		logger.Error("invalid production server configuration", "error", err)
+		logger.Error("invalid server configuration", "error", err)
 		os.Exit(1)
 	}
 
