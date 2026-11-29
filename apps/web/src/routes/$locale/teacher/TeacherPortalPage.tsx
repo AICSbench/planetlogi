@@ -16,8 +16,8 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
   const [csvText, setCsvText] = useState("display_name,grade\nAlya Putri,3\nRizky Pratama,3");
   const [csvReportMsg, setCsvReportMsg] = useState<string | null>(null);
   const [csvIssues, setCsvIssues] = useState<Array<{ row: number; reason: string }>>([]);
-  const [bulkTitle, setBulkTitle] = useState("Weekly Fractions & Word Problems Revision");
-  const [bulkDue, setBulkDue] = useState("2026-12-05");
+  const [bulkTitle, setBulkTitle] = useState("");
+  const [bulkDue, setBulkDue] = useState("");
   const [bulkMsg, setBulkMsg] = useState<string | null>(null);
   const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<"import" | "bulk" | "rollover" | null>(null);
@@ -189,7 +189,8 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
             <p className="text-xs text-slate-300">{t("teacher.csvHint")}</p>
             <textarea
               value={csvText}
-              onChange={(e) => { setCsvText(e.target.value); setActionError((current) => current === "import" ? null : current); }}
+              disabled={importMut.isPending}
+              onChange={(e) => { setCsvText(e.target.value); setCsvReportMsg(null); setCsvIssues([]); setActionError((current) => current === "import" ? null : current); }}
               rows={5}
               className="w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] p-3 font-mono text-xs text-white"
             />
@@ -253,7 +254,8 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               <input
                 type="text"
                 value={bulkTitle}
-                onChange={(e) => { setBulkTitle(e.target.value); setActionError((current) => current === "bulk" ? null : current); }}
+                disabled={bulkMut.isPending}
+                onChange={(e) => { setBulkTitle(e.target.value); setBulkMsg(null); setActionError((current) => current === "bulk" ? null : current); }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
@@ -262,11 +264,12 @@ export function TeacherPortalPage({ locale }: { locale: Locale }) {
               <input
                 type="date"
                 value={bulkDue}
-                onChange={(e) => { setBulkDue(e.target.value); setActionError((current) => current === "bulk" ? null : current); }}
+                disabled={bulkMut.isPending}
+                onChange={(e) => { setBulkDue(e.target.value); setBulkMsg(null); setActionError((current) => current === "bulk" ? null : current); }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/35 bg-[#0B1026] px-3 text-sm text-white"
               />
             </label>
-            <GalaxyButton onClick={() => bulkMut.mutate()} disabled={bulkMut.isPending || !activeClass}>
+            <GalaxyButton onClick={() => bulkMut.mutate()} disabled={bulkMut.isPending || !activeClass || !bulkTitle.trim() || !bulkDue}>
               {t("teacher.bulkCreateBtn")}
             </GalaxyButton>
             {bulkMsg ? <p className="text-sm font-bold text-emerald-300">{bulkMsg}</p> : null}

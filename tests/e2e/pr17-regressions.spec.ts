@@ -1,5 +1,70 @@
 import { expect, test } from "@playwright/test";
 
+for (const locale of ["en", "id"] as const) {
+  test(`teacher form resets stale results (${locale})`, async ({ page }) => {
+    const id = locale === "id";
+    await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
+      id: "teacher-1", role: "TEACHER", displayName: "Teacher", preferredLocale: locale, timezone: "Asia/Jakarta",
+    } } }));
+    await page.route("**/api/v1/teacher/classes", (route) => route.fulfill({ json: { classes: [
+      { id: "cls-3a", name: "3A", grade: 3, students: [] },
+    ] } }));
+    let releaseImport!: () => void;
+    const importPending = new Promise<void>((resolve) => { releaseImport = resolve; });
+    await page.route("**/api/v1/teacher/classes/cls-3a/import-csv", async (route) => { await importPending; return route.fulfill({ json: {
+      classId: "cls-3a", totalRows: 1, importedCount: 0, skippedCount: 1, createdPilots: [], issues: [{ row: 2, reason: "grade must be an integer between 1 and 6" }],
+    } }); });
+    let releaseAssignment!: () => void;
+    const assignmentPending = new Promise<void>((resolve) => { releaseAssignment = resolve; });
+    await page.route("**/api/v1/teacher/classes/cls-3a/assignments", async (route) => { await assignmentPending; return route.fulfill({ json: { assignedCount: 2 } }); });
+    await page.goto(`/${locale}/teacher`);
+    await page.getByRole("button", { name: id ? "Impor Siswa" : "Import Students" }).click();
+    await expect(page.locator("textarea")).toBeDisabled();
+    releaseImport();
+    const issue = page.getByRole("list", { name: id ? "Masalah impor" : "Import issues" });
+    await expect(issue).toBeVisible();
+    await page.locator("textarea").fill("display_name,grade\nAlya,3");
+    await expect(issue).toHaveCount(0);
+    await expect(page.getByText(id ? "Berhasil mengimpor 0 pilot" : "Imported 0 pilots", { exact: false })).toHaveCount(0);
+    await page.getByRole("button", { name: id ? "Tugas Massal Kelas" : "Bulk Assignments" }).click();
+    const title = page.getByLabel(id ? "Judul Tugas" : "Assignment Title");
+    const due = page.getByLabel(id ? "Batas Waktu" : "Due Date");
+    const submit = page.getByRole("button", { name: id ? "Kirim ke Kelas" : "Assign to Class" });
+    await expect(title).toHaveValue("");
+    await expect(due).toHaveValue("");
+    await expect(submit).toBeDisabled();
+    await title.fill(id ? "Latihan" : "Practice");
+    await due.fill("2027-02-01");
+    await submit.click();
+    await expect(title).toBeDisabled();
+    await expect(due).toBeDisabled();
+    releaseAssignment();
+    const success = page.getByText(id ? "Berhasil ditugaskan ke 2 siswa" : "Assigned to 2 students", { exact: false });
+    await expect(success).toBeVisible();
+    await due.fill("2027-02-02");
+    await expect(success).toHaveCount(0);
+    await submit.click();
+    await expect(success).toBeVisible();
+    await title.fill(id ? "Latihan baru" : "New practice");
+    await expect(success).toHaveCount(0);
+  });
+}
+
+for (const locale of ["en", "id"] as const) test(`CMS feedback displays a triage failure (${locale})`, async ({ page }) => {
+  const id = locale === "id";
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: {
+    id: "editor", role: "CONTENT_EDITOR", displayName: "Editor", preferredLocale: locale, timezone: "UTC",
+  } } }));
+  await page.route("**/api/v1/admin/cms/overview", (route) => route.fulfill({ json: {
+    questions: [], templates: [], auditLogs: [], feedback: [{ id: "fb-1", questionCode: "q1", locale: "en", status: "OPEN", message: "Example" }],
+  } }));
+  await page.route("**/api/v1/admin/cms/feedback/fb-1", (route) => route.fulfill({ status: 500, json: { detail: "error" } }));
+  await page.goto(`/${locale}/admin`);
+  await page.getByRole("button", { name: id ? "Antrean Masukan" : "Feedback Queue" }).click();
+  await page.getByRole("button", { name: id ? "Tandai Selesai" : "Mark Resolved" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: id ? "Masukan tidak dapat diperbarui" : "Could not update feedback" })).toBeVisible();
+});
+
 test("session network failure offers a retry without bypassing the role gate", async ({ page }) => {
   let attempts = 0;
   await page.route("**/api/v1/auth/me", (route) => {
