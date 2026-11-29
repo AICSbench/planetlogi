@@ -21,6 +21,7 @@ var (
 	ErrBilingualRequired = errors.New("publishing requires non-empty EN and ID stems and a valid numeric or fraction answer")
 	ErrFeedbackNotFound  = errors.New("feedback item not found")
 	ErrFeedbackStatus    = errors.New("invalid feedback status")
+	ErrDuplicateCode     = errors.New("cms question code already exists")
 )
 
 type CMSQuestion struct {
@@ -153,9 +154,16 @@ func (s *Service) ListQuestions() []CMSQuestion {
 	return out
 }
 
-func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
+func (s *Service) SaveQuestion(actorID string, q CMSQuestion) (CMSQuestion, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if q.Code != "" {
+		for id, existing := range s.questions {
+			if id != q.ID && existing.Code == q.Code {
+				return CMSQuestion{}, ErrDuplicateCode
+			}
+		}
+	}
 	if q.Grade < 1 || q.Grade > 6 {
 		q.Grade = 1
 	}
@@ -202,7 +210,7 @@ func (s *Service) SaveQuestion(actorID string, q CMSQuestion) CMSQuestion {
 	cp := q
 	s.questions[q.ID] = &cp
 	s.appendAuditLocked(actorID, "SAVE_QUESTION", "QUESTION", q.ID, fmt.Sprintf("Saved question %s (G%d)", q.Code, q.Grade))
-	return cp
+	return cp, nil
 }
 
 // PublishQuestion checks the bilingual stems and answer format, not mathematical correctness.
@@ -364,6 +372,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		Path:        "/api/v1/admin/cms/questions",
 		Summary:     "Create or update a bilingual EN/ID draft question (writes audit log)",
 		Tags:        []string{"AdminCMS"},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusConflict},
 	}, func(ctx context.Context, in *struct {
 		AuthIn
 		Body CMSQuestionDraft
@@ -376,7 +385,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		q := CMSQuestion{ID: d.ID, Code: d.Code, Grade: d.Grade, SkillCode: d.SkillCode, Difficulty: d.Difficulty,
 			StemEN: d.StemEN, StemID: d.StemID, HintEN: d.HintEN, HintID: d.HintID,
 			CorrectAnswer: d.CorrectAnswer, SolutionStepEN: d.SolutionStepEN, SolutionStepID: d.SolutionStepID}
-		return &struct{ Body CMSQuestion }{Body: h.svc.SaveQuestion(actor, q)}, nil
+		saved, err := h.svc.SaveQuestion(actor, q)
+		if errors.Is(err, ErrDuplicateCode) {
+			return nil, huma.Error409Conflict(err.Error())
+		}
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body CMSQuestion }{Body: saved}, nil
 	})
 
 	huma.Register(api, huma.Operation{

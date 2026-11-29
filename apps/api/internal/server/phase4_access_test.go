@@ -45,6 +45,7 @@ func TestPhase4Access(t *testing.T) {
 		{"GET", "/api/v1/admin/cms/overview", "", auth.RoleStudent, 403},
 		{"GET", "/api/v1/admin/cms/overview", "", auth.RoleContentEditor, 200},
 		{"POST", "/api/v1/admin/cms/questions", `{"code":"test","grade":3,"skillCode":"test","difficulty":2,"stemEn":"one","stemId":"satu","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`, auth.RoleContentEditor, 200},
+		{"POST", "/api/v1/admin/cms/questions", `{"code":"test","grade":3,"skillCode":"test","difficulty":2,"stemEn":"one","stemId":"satu","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`, auth.RoleContentEditor, 409},
 		{"POST", "/api/v1/admin/cms/questions", `{"id":"cms-q-1","status":"PUBLISHED","updatedAt":"2026-01-01T00:00:00Z","code":"test","grade":3,"skillCode":"test","difficulty":2,"stemEn":"one","stemId":"satu","hintEn":"","hintId":"","correctAnswer":"1","solutionStepEn":"","solutionStepId":""}`, auth.RoleContentEditor, 422},
 		{"GET", "/api/v1/admin/cms/generator/preview", "", auth.RoleTeacher, 403},
 		{"PATCH", "/api/v1/admin/cms/feedback/fb-1", `{"status":"unknown"}`, auth.RoleContentEditor, 400},

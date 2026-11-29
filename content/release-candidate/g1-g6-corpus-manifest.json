@@ -19,7 +19,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 24,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     },
     {
@@ -31,7 +31,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 26,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     },
     {
@@ -43,7 +43,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 28,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     },
     {
@@ -55,7 +55,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 30,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     },
     {
@@ -67,7 +67,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 30,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     },
     {
@@ -79,7 +79,7 @@
       "astroQuizPapers": 7,
       "storyChapters": 3,
       "skillCount": 32,
-      "emptySkillsCount": 0,
+      "targetEmptySkillsCount": 0,
       "plannedLocales": ["en", "id"]
     }
   ]

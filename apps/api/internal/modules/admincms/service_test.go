@@ -7,11 +7,20 @@ import (
 	"testing"
 )
 
+func saveQuestion(t *testing.T, svc *Service, actor string, q CMSQuestion) CMSQuestion {
+	t.Helper()
+	saved, err := svc.SaveQuestion(actor, q)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return saved
+}
+
 func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
 	svc := NewService()
 
 	// Missing Indonesian translation MUST be rejected on publish
-	incomplete := svc.SaveQuestion("editor-1", CMSQuestion{
+	incomplete := saveQuestion(t, svc, "editor-1", CMSQuestion{
 		Grade:         4,
 		SkillCode:     "g4_area",
 		StemEN:        "Find area of 5 by 6 rectangle.",
@@ -24,7 +33,7 @@ func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
 
 	// Complete bilingual question publishes cleanly and appends audit log
 	incomplete.StemID = "Hitung luas persegi panjang 5 kali 6."
-	svc.SaveQuestion("editor-1", incomplete)
+	saveQuestion(t, svc, "editor-1", incomplete)
 	pub, err := svc.PublishQuestion("editor-1", incomplete.ID)
 	if err != nil || pub.Status != "PUBLISHED" {
 		t.Fatalf("expected PUBLISHED question, err=%v pub=%+v", err, pub)
@@ -35,7 +44,7 @@ func TestCMSBilingualPublishValidationAndAuditLog(t *testing.T) {
 		t.Fatalf("expected PUBLISH_QUESTION audit log entry, got %+v", logs)
 	}
 	pub.StemID = ""
-	if saved := svc.SaveQuestion("editor-1", pub); saved.Status != "DRAFT" {
+	if saved := saveQuestion(t, svc, "editor-1", pub); saved.Status != "DRAFT" {
 		t.Fatalf("editing a published question must require republishing: %+v", saved)
 	}
 	if _, err := svc.PublishQuestion("editor-1", pub.ID); err != ErrBilingualRequired {
@@ -55,8 +64,8 @@ func TestInvalidFeedbackStatusDoesNotResolve(t *testing.T) {
 
 func TestGeneratedQuestionIDDoesNotOverwriteExplicitID(t *testing.T) {
 	svc := NewService()
-	svc.SaveQuestion("editor", CMSQuestion{ID: "cms-q-13", Code: "existing"})
-	created := svc.SaveQuestion("editor", CMSQuestion{Code: "new"})
+	saveQuestion(t, svc, "editor", CMSQuestion{ID: "cms-q-13", Code: "existing"})
+	created := saveQuestion(t, svc, "editor", CMSQuestion{Code: "new"})
 	if created.ID == "cms-q-13" {
 		t.Fatal("generated ID overwrote existing question")
 	}
@@ -68,12 +77,27 @@ func TestGeneratedQuestionIDDoesNotOverwriteExplicitID(t *testing.T) {
 
 func TestNewQuestionsReceiveDistinctGeneratedCodes(t *testing.T) {
 	svc := NewService()
-	svc.SaveQuestion("editor", CMSQuestion{ID: "custom", Code: "g3_cms_cms-q-13", Grade: 3})
-	first := svc.SaveQuestion("editor", CMSQuestion{Grade: 3})
-	second := svc.SaveQuestion("editor", CMSQuestion{Grade: 3})
+	saveQuestion(t, svc, "editor", CMSQuestion{ID: "custom", Code: "g3_cms_cms-q-13", Grade: 3})
+	first := saveQuestion(t, svc, "editor", CMSQuestion{Grade: 3})
+	second := saveQuestion(t, svc, "editor", CMSQuestion{Grade: 3})
 	if first.Code == "" || second.Code == "" || first.Code == second.Code || first.Code == "g3_cms_cms-q-13" {
 		t.Fatalf("generated codes must distinguish questions: %q, %q", first.Code, second.Code)
 	}
+}
+
+func TestDuplicateCustomCodeRejectedWithoutChangingQuestions(t *testing.T) {
+	svc := NewService()
+	first := saveQuestion(t, svc, "editor", CMSQuestion{Code: "custom"})
+	second := saveQuestion(t, svc, "editor", CMSQuestion{Code: "other"})
+	for _, q := range []CMSQuestion{{Code: "custom"}, {ID: second.ID, Code: "custom"}} {
+		if _, err := svc.SaveQuestion("editor", q); err != ErrDuplicateCode {
+			t.Fatalf("expected duplicate code error, got %v", err)
+		}
+	}
+	if got := svc.ListQuestions(); len(got) != 3 || got[0].Code != "other" || got[1].Code != "custom" {
+		t.Fatalf("rejected save changed questions: %+v", got)
+	}
+	saveQuestion(t, svc, "editor", first) // Retaining a question's own code is allowed.
 }
 
 func TestPublishRequiresNumericAnswer(t *testing.T) {
@@ -84,7 +108,7 @@ func TestPublishRequiresNumericAnswer(t *testing.T) {
 		{"3/4", true}, {"1,5", true}, {"3", true}, {"not an answer", false}, {"1/0", false},
 	} {
 		svc := NewService()
-		q := svc.SaveQuestion("editor", CMSQuestion{StemEN: "Question", StemID: "Soal", CorrectAnswer: tc.answer})
+		q := saveQuestion(t, svc, "editor", CMSQuestion{StemEN: "Question", StemID: "Soal", CorrectAnswer: tc.answer})
 		_, err := svc.PublishQuestion("editor", q.ID)
 		if (err == nil) != tc.valid {
 			t.Fatalf("answer %q: err=%v", tc.answer, err)
@@ -108,7 +132,7 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 		Grades                   []struct {
 			Grade      int      `json:"grade"`
 			SkillCount int      `json:"skillCount"`
-			EmptyCount int      `json:"emptySkillsCount"`
+			EmptyCount int      `json:"targetEmptySkillsCount"`
 			Locales    []string `json:"plannedLocales"`
 		} `json:"grades"`
 	}
@@ -124,7 +148,7 @@ func TestReleaseCandidateCorpusPlanningTargets(t *testing.T) {
 	}
 	for _, g := range manifest.Grades {
 		if g.EmptyCount != 0 || g.SkillCount == 0 || len(g.Locales) != 2 {
-			t.Fatalf("grade %d failed completeness check: %+v", g.Grade, g)
+			t.Fatalf("grade %d has invalid planning targets: %+v", g.Grade, g)
 		}
 	}
 }
